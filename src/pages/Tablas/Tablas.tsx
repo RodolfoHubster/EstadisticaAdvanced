@@ -95,7 +95,7 @@ function TablaInteractiva({ tabla }: { tabla: TablaVista }) {
       <table className="w-full border-separate border-spacing-0 text-sm">
         <thead>
           <tr>
-            <th className="sticky left-0 top-0 z-20 border-b border-r border-fondo bg-uabc-verde px-3 py-2 text-left font-mono text-xs font-semibold text-white">
+            <th className="sticky left-0 top-0 z-20 border-b border-r border-fondo bg-marca px-3 py-2 text-left font-mono text-xs font-semibold text-white">
               {tabla.encabezadoFilas}
             </th>
             {tabla.columnas.map((columna, j) => (
@@ -103,7 +103,7 @@ function TablaInteractiva({ tabla }: { tabla: TablaVista }) {
                 key={columna}
                 className={cx(
                   'sticky top-0 z-10 border-b border-fondo px-3 py-2 text-right font-mono text-xs font-semibold transition-colors',
-                  foco?.columna === j ? 'bg-uabc-dorado text-uabc-verde-noche' : 'bg-uabc-verde text-white',
+                  foco?.columna === j ? 'bg-uabc-dorado text-sobre-dorado' : 'bg-marca text-white',
                 )}
               >
                 {columna}
@@ -118,7 +118,7 @@ function TablaInteractiva({ tabla }: { tabla: TablaVista }) {
                 scope="row"
                 className={cx(
                   'sticky left-0 z-10 border-b border-r border-fondo px-3 py-1.5 text-left font-mono text-xs font-semibold transition-colors',
-                  foco?.fila === i ? 'bg-uabc-dorado text-uabc-verde-noche' : 'bg-fondo text-tinta',
+                  foco?.fila === i ? 'bg-uabc-dorado text-sobre-dorado' : 'bg-fondo text-tinta',
                 )}
               >
                 {fila.etiqueta}
@@ -132,7 +132,7 @@ function TablaInteractiva({ tabla }: { tabla: TablaVista }) {
                     onMouseEnter={() => setFoco({ fila: i, columna: j })}
                     className={cx(
                       'border-b border-fondo px-3 py-1.5 text-right font-mono text-[13px] cifra transition-colors',
-                      exacto ? 'bg-uabc-verde font-semibold text-white' : cruce ? 'bg-uabc-dorado-tenue text-tinta' : 'bg-white text-tinta',
+                      exacto ? 'bg-marca font-semibold text-white' : cruce ? 'bg-uabc-dorado-tenue text-tinta' : 'bg-superficie text-tinta',
                     )}
                   >
                     {valor.toFixed(tabla.decimales)}
@@ -217,7 +217,7 @@ function ConsultaValorCritico() {
             )}
           </div>
         )}
-        <div className="rounded-tarjeta bg-uabc-verde px-4 py-3.5 text-white">
+        <div className="rounded-tarjeta bg-marca px-4 py-3.5 text-white">
           {'error' in consulta ? (
             <p className="text-sm text-uabc-verde-claro">{consulta.error}</p>
           ) : (
@@ -246,12 +246,7 @@ export default function Tablas() {
       <EncabezadoPagina
         etiqueta="Referencia numérica"
         titulo="Tablas estadísticas"
-        descripcion={
-          <p>
-            Tablas generadas por el mismo motor de distribuciones que utilizan las calculadoras y verificadas contra los valores
-            publicados. {TABLAS_CRITICAS.metadatos.convencion}
-          </p>
-        }
+        descripcion={<p>Salvo la normal acumulada, cada valor crítico deja un área α a su derecha.</p>}
       />
       <div role="tablist" aria-label="Seleccionar tabla" className="mb-5 flex flex-wrap gap-1.5">
         {TABLAS.map((opcion) => (
@@ -264,8 +259,8 @@ export default function Tablas() {
             className={cx(
               'rounded-lg px-3.5 py-2 text-sm transition-colors',
               opcion.id === tabla.id
-                ? 'bg-uabc-dorado font-semibold text-uabc-verde-noche shadow-sm'
-                : 'bg-white font-medium text-tinta-secundaria ring-1 ring-borde hover:text-uabc-verde hover:ring-uabc-verde',
+                ? 'bg-uabc-dorado font-semibold text-sobre-dorado shadow-sm'
+                : 'bg-superficie font-medium text-tinta-secundaria ring-1 ring-borde hover:text-uabc-verde hover:ring-uabc-verde',
             )}
           >
             {opcion.etiqueta}

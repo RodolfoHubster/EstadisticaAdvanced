@@ -7,6 +7,7 @@ import { valorCriticoF } from '../../../utils/math/consultaTablas';
 import { normalidadDelErrorMultiple, predecirMultiple, regresionMultiple } from '../../../utils/math/unidad3_multivariable';
 import { campoConfianza, separador, textoDecision } from './comunes';
 import { ErrorCampo, leerConfianza, leerMatriz, leerVectorOpcional } from './lectura';
+import { igualdadP, probabilidad, textoP, valor } from './procedimiento';
 import type { DefinicionCalculadora } from './tipos';
 import { intentar, tablaNormalidad } from './unidad2';
 
@@ -185,6 +186,64 @@ const regresionMultipleCalculadora: DefinicionCalculadora = {
         },
       ],
       tablas,
+      pasos: (f) => [
+        {
+          titulo: 'Matriz de diseño y vector de respuestas',
+          expresiones: [`X: ${modelo.n} × ${modelo.k + 1}  (columna de unos y ${modelo.k} variables),   y: ${modelo.n} × 1`],
+          texto: 'Cada renglón de X es una observación; la primera columna, de unos, corresponde al intercepto β₀.',
+        },
+        {
+          titulo: 'Estimación por mínimos cuadrados',
+          expresiones: [
+            'β̂ = (X^{T}X)^{−1}X^{T}y',
+            ...modelo.coeficientes.map((c, j) => `β̂_{${j}} (${c.nombre}) = ${f(c.estimado)}`),
+          ],
+          texto: 'La matriz (XᵀX)⁻¹ se muestra en las tablas de resultados.',
+        },
+        {
+          titulo: 'Sumas de cuadrados',
+          expresiones: [
+            `SST = Σ(y_{i} − ȳ)^{2} = ${f(modelo.sst)}`,
+            `SSE = Σ(y_{i} − ŷ_{i})^{2} = ${f(modelo.sse)}`,
+            `SSR = SST − SSE = ${f(modelo.ssr)}`,
+            `s^{2} = SSE/(n − k − 1) = ${f(modelo.sse)}/${modelo.glError} = ${f(modelo.mse)}`,
+          ],
+        },
+        {
+          titulo: 'Coeficientes de determinación',
+          expresiones: [
+            `R^{2} = SSR/SST = ${f(modelo.r2)}`,
+            `R^{2}_{aj} = 1 − (1 − R^{2})(n − 1)/(n − k − 1) = ${f(modelo.r2Ajustado)}`,
+          ],
+        },
+        {
+          titulo: 'Prueba global F',
+          expresiones: [
+            'F = (SSR/k) / (SSE/(n − k − 1))',
+            `= (${f(modelo.ssr)}/${modelo.k}) / (${f(modelo.sse)}/${modelo.glError})`,
+            `= ${f(modelo.F)}`,
+          ],
+          texto: `Bajo H₀ sigue una distribución F con ν₁ = ${modelo.glRegresion} y ν₂ = ${modelo.glError} grados de libertad.`,
+        },
+        {
+          titulo: 'Región de rechazo y decisión',
+          expresiones: [
+            `Rechazar H_{0} si F > f_{${probabilidad(alfa)}}(${modelo.glRegresion}, ${modelo.glError}) = ${f(critico.valor)}`,
+            `p = P(F_{${modelo.glRegresion}, ${modelo.glError}} > ${f(modelo.F)}) ${igualdadP(modelo.valorPModelo)}`,
+            rechazarH0 ? 'F > f_{α}  ⇒  se rechaza H_{0}' : 'F ≤ f_{α}  ⇒  no se rechaza H_{0}',
+          ],
+        },
+        {
+          titulo: 'Pruebas individuales de los coeficientes',
+          expresiones: [
+            't_{j} = β̂_{j} / s_{β̂j},   s_{β̂j} = √[s^{2}c_{jj}]',
+            ...modelo.coeficientes
+              .slice(1)
+              .map((c) => `${c.nombre}: t = ${valor(f, c.estimado)}/${f(c.errorEstandar)} = ${f(c.t)},   ${textoP(c.valorP)}`),
+          ],
+          texto: `c_jj es el elemento j de la diagonal de (XᵀX)⁻¹. Cada t tiene ν = ${modelo.glError} grados de libertad.`,
+        },
+      ],
       interpretacion: (f) =>
         `El modelo explica el ${formatearPorcentaje(modelo.r2)} de la variabilidad de ${nombreY} (R² ajustado = ${f(modelo.r2Ajustado)}). ${
           significativos.length > 0

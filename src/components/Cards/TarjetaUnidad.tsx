@@ -9,14 +9,14 @@ interface TarjetaUnidadProps {
 }
 
 export function TarjetaUnidad({ unidad, conteos }: TarjetaUnidadProps) {
-  const acento = unidad.numero % 2 === 1 ? 'bg-uabc-verde' : 'bg-uabc-dorado';
+  const acento = unidad.numero % 2 === 1 ? 'bg-marca' : 'bg-uabc-dorado';
   const accesos: { ruta: string; etiqueta: string; conteo: number; icono: NombreIcono }[] = [
     { ruta: `/glosario?unidad=${unidad.numero}`, etiqueta: 'Glosario', conteo: conteos.glosario, icono: 'libro' },
     { ruta: `/formulario?unidad=${unidad.numero}`, etiqueta: 'Fórmulas', conteo: conteos.formulas, icono: 'formula' },
     { ruta: `/calculadoras?unidad=${unidad.numero}`, etiqueta: 'Calculadoras', conteo: conteos.calculadoras, icono: 'calculadora' },
   ];
   return (
-    <article className="relative flex flex-col overflow-hidden rounded-tarjeta bg-white shadow-tarjeta ring-1 ring-black/[0.035]">
+    <article className="relative flex flex-col overflow-hidden rounded-tarjeta bg-superficie shadow-tarjeta ring-1 ring-black/[0.035]">
       <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-[5px] ${acento}`} />
       <div className="flex-1 px-6 pb-5 pt-5">
         <div className="flex items-start justify-between gap-4">
@@ -28,7 +28,6 @@ export function TarjetaUnidad({ unidad, conteos }: TarjetaUnidadProps) {
             {unidad.horas} h
           </span>
         </div>
-        <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-tinta-secundaria">{unidad.competencia}</p>
         <ul className="mt-4 grid gap-x-5 gap-y-1.5 text-[13px] sm:grid-cols-2">
           {unidad.temas.map((tema) => (
             <li key={tema.seccion} className="flex min-w-0 gap-2">
@@ -47,7 +46,7 @@ export function TarjetaUnidad({ unidad, conteos }: TarjetaUnidadProps) {
           >
             <Icono nombre={acceso.icono} className="h-4 w-4" />
             <span className="hidden sm:inline">{acceso.etiqueta}</span>
-            <span className="rounded-full bg-white px-1.5 font-mono text-[11px] text-tinta-secundaria ring-1 ring-black/5 group-hover:text-uabc-verde">
+            <span className="rounded-full bg-superficie px-1.5 font-mono text-[11px] text-tinta-secundaria ring-1 ring-black/5 group-hover:text-uabc-verde">
               {acceso.conteo}
             </span>
           </Link>

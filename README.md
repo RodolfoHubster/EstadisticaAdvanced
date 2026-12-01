@@ -1,8 +1,8 @@
 # Sistema de Apoyo Digital para Estadística Avanzada
 
-Aplicación web de apoyo académico para la unidad de aprendizaje **Estadística Avanzada** (PUA plan 2021-2, Ingeniería en Software y Tecnologías Emergentes) de la Universidad Autónoma de Baja California. Integra glosario, formulario, calculadoras de inferencia y tablas estadísticas para las cuatro unidades del temario.
+Aplicación web de apoyo para la materia **Estadística Avanzada** (Ingeniería en Software y Tecnologías Emergentes, UABC). Los alumnos consultan glosario, simbología, formulario, calculadoras, ejemplos resueltos, bibliografía y tablas estadísticas; el docente publica avisos, ejemplos y material desde un área administrativa a la que entra con su cuenta institucional de Google (@uabc.edu.mx).
 
-Todo el cálculo estadístico se ejecuta en el navegador. Firestore se utiliza únicamente para el glosario y el historial anónimo de cálculos, y la aplicación funciona sin él mediante un catálogo local.
+El cálculo estadístico se ejecuta en el navegador. Firebase aloja el sitio (Hosting), guarda el contenido editable (Firestore) y controla el acceso docente (Authentication con Google).
 
 ## Tecnologías
 
@@ -10,86 +10,93 @@ Todo el cálculo estadístico se ejecuta en el navegador. Firestore se utiliza �
 | --- | --- |
 | Interfaz | React 19, TypeScript, Vite 8 |
 | Estilos | Tailwind CSS 3 (PostCSS y Autoprefixer) |
-| Enrutamiento | React Router DOM (HashRouter, compatible con alojamiento estático) |
-| Motor matemático | TypeScript nativo; math.js para álgebra lineal (Unidad III) |
-| Datos | Firebase Firestore (SDK modular) |
+| Enrutamiento | React Router DOM (HashRouter) |
+| Motor matemático | TypeScript nativo; math.js para álgebra lineal |
+| Datos y acceso | Firebase Firestore, Authentication y Hosting |
 | Pruebas | Vitest |
-
-## Requisitos
-
-- Node.js 22.18 o superior (necesario para `npm run tablas`, que ejecuta TypeScript de forma nativa).
 
 ## Scripts
 
 | Comando | Descripción |
 | --- | --- |
-| `npm install` | Instala las dependencias. |
 | `npm run dev` | Servidor de desarrollo en `http://localhost:5173`. |
-| `npm test` | Ejecuta la validación del motor matemático y de las calculadoras. |
-| `npm run build` | Verificación de tipos y compilación de producción en `dist/`. |
-| `npm run preview` | Sirve la compilación de producción localmente. |
-| `npm run lint` | Análisis estático con oxlint. |
-| `npm run tablas` | Regenera `src/utils/math/tablasCriticas.json` a partir del motor. |
+| `npm test` | Validación del motor matemático, calculadoras y catálogos. |
+| `npm run build` | Compilación de producción en `dist/`. |
+| `npm run desplegar` | Pruebas, compilación y publicación en Firebase Hosting. |
+| `npm run desplegar:reglas` | Publica solo las reglas e índices de Firestore. |
+| `npm run tablas` | Regenera `src/utils/math/tablasCriticas.json` (Node.js 22.18 o superior). |
+
+## Puesta en marcha en Firebase
+
+1. En la consola de Firebase, cree un proyecto y registre una aplicación web.
+2. Copie el objeto de configuración en `src/services/firebaseConfig.ts` y el identificador del proyecto en `.firebaserc`.
+3. Habilite **Firestore Database** (modo producción) y, en **Authentication > Método de acceso**, el proveedor **Google**.
+4. En Authentication > Configuración > Dominios autorizados, confirme que aparezcan `<proyecto>.web.app` y `<proyecto>.firebaseapp.com`.
+5. En Firestore, cree la colección `administradores` con un documento por docente cuyo identificador sea su correo institucional en minúsculas (por ejemplo, `nombre.apellido@uabc.edu.mx`).
+6. En una terminal del proyecto, inicie sesión en Firebase y publique:
+
+   ```bash
+   npx firebase-tools login
+   npm run desplegar
+   ```
+
+7. Entre a `https://<proyecto>.web.app/#/admin`, pulse **Continuar con Google UABC** y, en **Herramientas**, publique el catálogo base para poder editar glosario, simbología, formulario y bibliografía.
+
+## Colecciones de Firestore
+
+| Colección | Lectura | Escritura | Contenido |
+| --- | --- | --- | --- |
+| `glosario` | Pública | Docentes | Término, resumen, definición, unidad, tema, símbolo y simbología. |
+| `simbologia` | Pública | Docentes | Símbolo, nombre, lectura, significado y unidad. |
+| `formulario` | Pública | Docentes | Título, unidad, tema, fórmulas (etiqueta y expresión), nota y calculadora relacionada. |
+| `bibliografia` | Pública | Docentes | Título, autores, año, editorial, clasificación, enlace y descripción. |
+| `ejemplos` | Pública | Docentes | Enunciado, solución y datos para abrir el ejemplo en una calculadora. Incluye los ejemplos de las notas de clase. |
+| `material` | Pública | Docentes | Carpetas o archivos de Google Drive (título, enlace, descripción y orden) con vista previa en el sistema. |
+| `avisos` | Pública | Docentes | Avisos visibles en la página de inicio. |
+| `administradores` | Propio documento | Solo consola | Un documento por docente; identificador: correo @uabc.edu.mx (o UID). |
+
+El sistema es informativo: no requiere cuentas para consultarlo ni registra la actividad de los visitantes. Las reglas (`firestore.rules`) solo permiten escribir a cuentas de Google verificadas del dominio `uabc.edu.mx` registradas en `administradores`. Mientras Firebase no esté configurado, el sitio funciona con los catálogos locales de `src/data/`.
 
 ## Estructura
 
 ```
 src/
-  components/
-    Cards/          Tarjeta base, tarjetas de unidad e historial
-    Header/         Encabezado verde UABC con línea dorada y navegación superior
-    Iconos/         Conjunto de íconos lineales
-    Inputs/         Campos numéricos, selectores, áreas de datos y filtros
-    Layout/         Layout principal, encabezado de página y límite de errores
-    MathResults/    Panel de resultados, notación matemática y gráficas SVG
-  data/             Temario oficial, glosario local y formulario
-  hooks/            Historial de la sesión y filtro por unidad
+  components/     Encabezado, ayuda, tarjetas, campos, resultados, procedimiento y gráficas
+  data/           Temario, glosario, simbología, bibliografía y formulario locales
+  hooks/          Historial de la sesión, filtro por unidad y preferencias de visualización
   pages/
-    Dashboard/      Panel académico y selector de unidades
-    Glosario/       Glosario con buscador
-    Formulario/     Formulario de referencia
-    Calculadoras/   Catálogo, CalculadoraView y definiciones por unidad
-    Tablas/         Tablas estadísticas y consulta de valores críticos
-  services/         firebaseConfig.ts y firestoreService.ts
-  utils/math/       Motor matemático
-scripts/            Generador de tablas críticas
+    Admin/        Área docente: acceso con Google, editor de colecciones y herramientas
+    Bibliografia/ Libros de la materia
+    Calculadoras/ Catálogo, vista de calculadora y definiciones por unidad
+    Dashboard/    Página de inicio
+    Ejemplos/     Ejemplos del docente y de referencia
+    Formulario/   Fórmulas por tema
+    Glosario/     Términos y simbología
+    Tablas/       Tablas estadísticas
+  services/       firebaseConfig.ts, firestoreService.ts y authService.ts
+  utils/math/     Motor matemático y tablasCriticas.json
 ```
 
-## Motor matemático
+## Funciones para el usuario
 
-| Archivo | Contenido |
-| --- | --- |
-| `distribuciones.ts` | Densidad, distribución acumulada y cuantiles de las distribuciones normal, t, ji-cuadrada, F y del rango estudentizado. Sin dependencias. |
-| `unidad1_inferencia.ts` | Intervalos de confianza y pruebas de hipótesis de los temas 1.3 a 1.9. |
-| `unidad2_regresion.ts` | Mínimos cuadrados, correlación de Pearson, inferencia sobre la pendiente, predicción y normalidad del error. |
-| `unidad3_multivariable.ts` | Regresión múltiple en notación matricial, β̂ = (XᵀX)⁻¹Xᵀy, con math.js. |
-| `unidad4_anova.ts` | Tablas de contingencia, bondad de ajuste, normalidad, Kruskal-Wallis, ANOVA de uno y dos factores, bloques y comparaciones múltiples. |
-| `tablasCriticas.json` | Base de datos local de valores críticos z, t, χ², F y q de Tukey. |
-| `consultaTablas.ts` | Consulta tipada de la tabla con cálculo de respaldo para combinaciones no tabuladas. |
+- **Procedimiento paso a paso** en las 19 calculadoras: fórmula, sustitución numérica, valores críticos, valor p y decisión.
+- **Imprimir / PDF** desde el panel de resultados; la hoja impresa usa siempre la paleta clara e incluye fecha y dirección.
+- **Modo oscuro** y **tamaño de letra** (tres niveles) desde la barra de navegación; la preferencia se guarda en el navegador.
+- **Ayuda contextual** (botón ?) y bienvenida en la primera visita.
+- Accesibilidad: navegación completa con teclado, enlace para saltar al contenido, ventanas modales nativas y respeto de la preferencia de movimiento reducido.
+- Temario completo: incluye la prueba de Shapiro-Wilk (4.2.5, algoritmo de Royston) y las comparaciones de Dunnett contra un control (4.3.5), validadas contra SciPy y las tablas publicadas.
 
-La validación automatizada (`npm test`) compara el motor con valores publicados en Walpole et al. (2012) y Montgomery (2017), y verifica que cada ejemplo precargado de las calculadoras produzca un resultado completo.
+## Mantenimiento semestral
 
-Técnicas planificadas para una fase posterior: prueba de Shapiro-Wilk (4.2.5) y comparaciones de Dunnett (4.3.5). Ambas están declaradas en el motor y la interfaz las identifica como pendientes.
+Revisión recomendada al inicio de cada semestre:
 
-## Configuración de Firebase
-
-1. Cree un proyecto en la consola de Firebase y habilite Cloud Firestore.
-2. Registre una aplicación web y copie el objeto de configuración.
-3. Sustituya los valores de `firebaseConfig` en `src/services/firebaseConfig.ts`. Mientras conserven el prefijo `TU_`, la aplicación usa el catálogo local.
-4. Publique las reglas de `firestore.rules` y el índice de `firestore.indexes.json`.
-5. Para poblar la colección `glosario`, importe los términos de `src/data/glosario.ts` desde la consola, o habilite temporalmente la escritura y ejecute `publicarGlosarioLocal()` de `firestoreService.ts`.
-
-Colecciones:
-
-- `glosario`: `termino`, `definicion`, `unidad` (1 a 4), `seccion` y `simbolo` opcional.
-- `historial`: `sesion` (identificador anónimo), `calculadora`, `unidad`, `resumen`, `creado`. No contiene datos personales.
-
-## Despliegue en GitHub Pages
-
-El flujo `.github/workflows/deploy.yml` ejecuta las pruebas, compila y publica `dist/` en cada envío a la rama `main`. En el repositorio, seleccione **Settings > Pages > Source: GitHub Actions**. La configuración `base: './'` y el uso de HashRouter permiten publicar el sitio en cualquier subruta sin cambios adicionales.
+1. Verificar que los enlaces de la bibliografía y del material de Drive abran correctamente.
+2. Actualizar dependencias (`npm outdated`, luego `npm update`) y confirmar que `npm test` y `npm run build` pasen.
+3. Revisar en la consola de Firebase el uso del plan Spark y que las cuentas en `administradores` sigan vigentes.
+4. Incorporar los ejemplos, avisos y material nuevos que indique el docente.
+5. Publicar con `npm run desplegar`.
 
 ## Referencias
 
 - Walpole, R. E., Myers, R. H., Myers, S. L. y Ye, K. E. (2012). *Probabilidad y Estadística para Ingeniería y Ciencias*. Pearson.
 - Montgomery, D. C. (2017). *Design and Analysis of Experiments* (9th ed.). Wiley.
-- Press, W. H., Teukolsky, S. A., Vetterling, W. T. y Flannery, B. P. (2007). *Numerical Recipes* (3rd ed.). Cambridge University Press.

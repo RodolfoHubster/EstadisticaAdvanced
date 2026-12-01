@@ -30,7 +30,9 @@ export function CampoOpciones({ id, etiqueta, valor, opciones, onCambio, ayuda, 
         role="radiogroup"
         aria-labelledby={`${id}-leyenda`}
         className={cx(
-          'grid auto-cols-fr grid-flow-col gap-1 rounded-tarjeta p-1',
+          'grid gap-1 rounded-tarjeta p-1',
+          // Con más de tres opciones se acomodan en dos columnas para que las etiquetas no se corten.
+          opciones.length > 3 ? 'grid-cols-2' : 'auto-cols-fr grid-flow-col',
           destacado ? 'bg-uabc-verde-noche/[0.06]' : 'bg-fondo ring-1 ring-inset ring-borde/60',
         )}
       >
@@ -47,12 +49,12 @@ export function CampoOpciones({ id, etiqueta, valor, opciones, onCambio, ayuda, 
                 'flex min-w-0 flex-col items-center justify-center rounded-[7px] px-2 py-2 text-center text-sm transition-all',
                 activa
                   ? destacado
-                    ? 'bg-uabc-verde font-semibold text-white shadow-sm'
-                    : 'bg-white font-semibold text-uabc-verde shadow-sm ring-1 ring-black/5'
-                  : 'font-medium text-tinta-secundaria hover:bg-white/60 hover:text-tinta',
+                    ? 'bg-marca font-semibold text-white shadow-sm'
+                    : 'bg-superficie font-semibold text-uabc-verde shadow-sm ring-1 ring-black/5'
+                  : 'font-medium text-tinta-secundaria hover:bg-superficie/60 hover:text-tinta',
               )}
             >
-              <span className="truncate">{opcion.etiqueta}</span>
+              <span className="max-w-full leading-tight break-words">{opcion.etiqueta}</span>
               {opcion.detalle && (
                 <Formula
                   expresion={opcion.detalle}

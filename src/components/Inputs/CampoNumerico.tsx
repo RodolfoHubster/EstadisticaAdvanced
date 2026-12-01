@@ -50,7 +50,7 @@ export function CampoNumerico({
                 className={cx(
                   'rounded-md px-1.5 py-0.5 font-mono text-[11px] font-medium transition-colors',
                   valor === sugerencia
-                    ? 'bg-uabc-verde text-white'
+                    ? 'bg-marca text-white'
                     : 'bg-fondo text-tinta-secundaria hover:bg-uabc-verde-tenue hover:text-uabc-verde',
                 )}
               >
@@ -75,7 +75,7 @@ export function CampoNumerico({
           className={cx(
             'campo-base cifra',
             sufijo && 'pr-12',
-            error && 'border-estado-error bg-white focus:border-estado-error focus:ring-estado-error/25',
+            error && 'border-estado-error bg-superficie focus:border-estado-error focus:ring-estado-error/25',
           )}
         />
         {sufijo && (

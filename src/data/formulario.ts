@@ -287,6 +287,7 @@ export const FORMULARIO: EntradaFormulario[] = [
     expresiones: [
       { etiqueta: 'LSD de Fisher', expresion: 'LSD = t_{α/2, N−k} √(MSE(1/n_{i} + 1/n_{j}))' },
       { etiqueta: 'HSD de Tukey', expresion: 'HSD = q_{α}(k, N − k) √(MSE/n)' },
+      { etiqueta: 'Dunnett (contra control)', expresion: '|ȳ_{i} − ȳ_{c}| > d_{α}(k − 1, N − k) √(MSE(1/n_{i} + 1/n_{c}))' },
     ],
     calculadora: 'anova-un-factor',
   },

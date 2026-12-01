@@ -43,11 +43,3 @@ export class ErrorCalculo extends Error {
     this.name = 'ErrorCalculo';
   }
 }
-
-/** Error que señala una técnica del temario cuya implementación está planificada. */
-export class ErrorPendiente extends Error {
-  constructor(tecnica: string) {
-    super(`La técnica "${tecnica}" está planificada para una fase posterior del proyecto.`);
-    this.name = 'ErrorPendiente';
-  }
-}

@@ -85,15 +85,15 @@ export function GraficaDistribucion({
   return (
     <figure>
       <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} className="h-auto w-full" role="img" aria-label="Distribución de referencia con región de rechazo">
-        <path d={area} fill="#006633" fillOpacity="0.06" />
+        <path className="fill-uabc-verde" d={area} fillOpacity="0.06" />
         {regiones.map((region, i) => (
-          <path key={i} d={region} fill="#f9b233" fillOpacity="0.75" />
+          <path className="fill-uabc-dorado" key={i} d={region} fillOpacity="0.75" />
         ))}
-        <path d={trazo} fill="none" stroke="#006633" strokeWidth="2" strokeLinejoin="round" />
-        <line x1={MARGEN.izquierda} x2={ANCHO - MARGEN.derecha} y1={base} y2={base} stroke="#cccccc" />
+        <path className="stroke-uabc-verde" d={trazo} fill="none" strokeWidth="2" strokeLinejoin="round" />
+        <line className="stroke-borde" x1={MARGEN.izquierda} x2={ANCHO - MARGEN.derecha} y1={base} y2={base} />
         {marcas.map((marca) => (
           <g key={marca}>
-            <line x1={escalaX(marca)} x2={escalaX(marca)} y1={base} y2={base + 4} stroke="#cccccc" />
+            <line className="stroke-borde" x1={escalaX(marca)} x2={escalaX(marca)} y1={base} y2={base + 4} />
             <text x={escalaX(marca)} y={base + 17} textAnchor="middle" className="fill-tinta-secundaria font-mono text-[10px]">
               {etiquetaMarca(marca)}
             </text>
@@ -101,14 +101,14 @@ export function GraficaDistribucion({
         ))}
         {valoresCriticos.map((critico) => (
           <g key={critico}>
-            <line x1={escalaX(critico)} x2={escalaX(critico)} y1={MARGEN.superior - 6} y2={base} stroke="#e5a322" strokeDasharray="4 3" />
-            <text x={escalaX(critico)} y={MARGEN.superior - 11} textAnchor="middle" className="fill-[#9a6a0f] font-mono text-[10.5px] font-semibold">
+            <line className="stroke-uabc-dorado-hover" x1={escalaX(critico)} x2={escalaX(critico)} y1={MARGEN.superior - 6} y2={base} strokeDasharray="4 3" />
+            <text x={escalaX(critico)} y={MARGEN.superior - 11} textAnchor="middle" className="fill-uabc-dorado-texto font-mono text-[10.5px] font-semibold">
               {critico.toFixed(3)}
             </text>
           </g>
         ))}
-        <line x1={xEstadistico} x2={xEstadistico} y1={yEstadistico} y2={base} stroke="#003366" strokeWidth="2" />
-        <circle cx={xEstadistico} cy={yEstadistico} r="4.5" fill="#ffffff" stroke="#003366" strokeWidth="2" />
+        <line className="stroke-uabc-azul" x1={xEstadistico} x2={xEstadistico} y1={yEstadistico} y2={base} strokeWidth="2" />
+        <circle className="fill-superficie stroke-uabc-azul" cx={xEstadistico} cy={yEstadistico} r="4.5" strokeWidth="2" />
         <text
           x={xEstadistico + (anclaEtiqueta === 'start' ? 6 : anclaEtiqueta === 'end' ? -6 : 0)}
           y={Math.max(MARGEN.superior + 4, yEstadistico - 12)}

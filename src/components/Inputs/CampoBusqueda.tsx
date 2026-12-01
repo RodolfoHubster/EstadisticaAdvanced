@@ -20,7 +20,7 @@ export function CampoBusqueda({ valor, onCambio, placeholder = 'Buscar tÃ©rminoâ
         aria-label={etiqueta}
         placeholder={placeholder}
         onChange={(evento) => onCambio(evento.target.value)}
-        className="w-full rounded-full border border-borde bg-white py-3 pl-11 pr-4 text-[15px] text-tinta shadow-sm transition-colors placeholder:text-tinta-secundaria/70 focus:border-uabc-verde focus:outline-none focus:ring-2 focus:ring-uabc-dorado/40"
+        className="w-full rounded-full border border-borde bg-superficie py-3 pl-11 pr-4 text-[15px] text-tinta shadow-sm transition-colors placeholder:text-tinta-secundaria/70 focus:border-uabc-verde focus:outline-none focus:ring-2 focus:ring-uabc-dorado/40"
       />
     </div>
   );

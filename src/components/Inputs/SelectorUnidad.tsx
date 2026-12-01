@@ -29,8 +29,8 @@ export function SelectorUnidad({ valor, onCambio, conteos }: SelectorUnidadProps
             className={cx(
               'inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm transition-colors',
               activa
-                ? 'border-uabc-verde bg-uabc-verde font-semibold text-white'
-                : 'border-borde bg-white font-medium text-tinta-secundaria hover:border-uabc-verde hover:text-uabc-verde',
+                ? 'border-marca bg-marca font-semibold text-white'
+                : 'border-borde bg-superficie font-medium text-tinta-secundaria hover:border-uabc-verde hover:text-uabc-verde',
             )}
           >
             {opcion.etiqueta}

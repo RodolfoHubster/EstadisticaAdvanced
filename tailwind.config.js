@@ -2,34 +2,48 @@
  * Sistema de diseño del Sistema de Apoyo Digital para Estadística Avanzada.
  * Los tokens replican la tabla de la propuesta (sección 5, Identidad visual).
  *
+ * Los colores se leen de variables CSS (src/index.css) para que el tema claro
+ * y el oscuro compartan las mismas clases. Los valores se guardan como canales
+ * RGB para conservar los modificadores de opacidad de Tailwind (por ejemplo,
+ * `bg-uabc-verde/10`).
+ *
  * @type {import('tailwindcss').Config}
  */
+const variable = (nombre) => `rgb(var(--c-${nombre}) / <alpha-value>)`;
+
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {
         uabc: {
-          verde: '#006633',
-          'verde-profundo': '#004d26',
-          'verde-noche': '#00331a',
-          'verde-tenue': '#e8f1ec',
-          'verde-claro': '#cfe8da',
-          dorado: '#f9b233',
-          'dorado-hover': '#e5a322',
-          'dorado-tenue': '#fff8ea',
-          azul: '#003366',
+          verde: variable('verde'),
+          'verde-profundo': variable('verde-profundo'),
+          'verde-noche': variable('verde-noche'),
+          'verde-tenue': variable('verde-tenue'),
+          'verde-claro': variable('verde-claro'),
+          dorado: variable('dorado'),
+          'dorado-hover': variable('dorado-hover'),
+          'dorado-tenue': variable('dorado-tenue'),
+          'dorado-texto': variable('dorado-texto'),
+          'dorado-oscuro': variable('dorado-oscuro'),
+          azul: variable('azul'),
         },
-        fondo: '#f4f4f4',
-        superficie: '#ffffff',
+        /** Verde institucional sólido para superficies con texto blanco. */
+        marca: variable('marca'),
+        /** Texto sobre fondos dorados; no cambia con el tema. */
+        'sobre-dorado': variable('sobre-dorado'),
+        fondo: variable('fondo'),
+        superficie: variable('superficie'),
         tinta: {
-          DEFAULT: '#333333',
-          secundaria: '#666666',
+          DEFAULT: variable('tinta'),
+          secundaria: variable('tinta-secundaria'),
         },
-        borde: '#cccccc',
+        borde: variable('borde'),
         estado: {
-          error: '#dc3545',
-          exito: '#28a745',
+          error: variable('error'),
+          exito: variable('exito'),
         },
       },
       fontFamily: {
@@ -42,8 +56,8 @@ export default {
         contenedor: '12px',
       },
       boxShadow: {
-        tarjeta: '0 4px 8px rgba(0, 0, 0, 0.102)',
-        profunda: '0 4px 10px rgba(0, 0, 0, 0.2)',
+        tarjeta: 'var(--sombra-tarjeta)',
+        profunda: 'var(--sombra-profunda)',
       },
       maxWidth: {
         contenido: '1400px',

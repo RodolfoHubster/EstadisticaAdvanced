@@ -42,7 +42,7 @@ export function Tarjeta({
       {acento && (
         <span
           aria-hidden="true"
-          className={cx('absolute inset-y-0 left-0 w-[5px]', acento === 'verde' ? 'bg-uabc-verde' : 'bg-uabc-dorado')}
+          className={cx('absolute inset-y-0 left-0 w-[5px]', acento === 'verde' ? 'bg-marca' : 'bg-uabc-dorado')}
         />
       )}
       {tieneEncabezado && (

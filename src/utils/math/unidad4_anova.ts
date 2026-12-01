@@ -16,8 +16,18 @@ import {
 } from './consultaTablas';
 import { validarAlfa } from './contraste';
 import { desviacionEstandar, media, ordenar, rangos, suma } from './descriptiva';
-import { cdfNormal, cdfRangoEstudentizado, sfChiCuadrada, sfF, sfT } from './distribuciones';
-import { ErrorCalculo, ErrorPendiente } from './tipos';
+import {
+  cdfDunnett,
+  cdfNormal,
+  cdfRangoEstudentizado,
+  cuantilDunnett,
+  cuantilNormal,
+  sfChiCuadrada,
+  sfF,
+  sfNormal,
+  sfT,
+} from './distribuciones';
+import { ErrorCalculo } from './tipos';
 
 /* -------------------------------------------------------------------------- */
 /* Tipos comunes                                                               */
@@ -336,9 +346,115 @@ export function pruebaAndersonDarling(datos: readonly number[], alfa: number): R
   return { n, media: mu, desviacion: sigma, A2, A2Ajustado: A, valorP, rechazarH0: valorP < alfa, alfa };
 }
 
-/** 4.2.5 Prueba de Shapiro-Wilk. Planificada: requiere los coeficientes a_i de Royston (1995). */
-export function pruebaShapiroWilk(_datos: readonly number[], _alfa: number): never {
-  throw new ErrorPendiente('Prueba de Shapiro-Wilk');
+export interface ResultadoShapiroWilk {
+  n: number;
+  media: number;
+  desviacion: number;
+  W: number;
+  valorP: number;
+  rechazarH0: boolean;
+  alfa: number;
+  /** Coeficientes a_i de la mitad superior (a_1 ≥ a_2 ≥ …), en el orden de la suma de W. */
+  coeficientes: number[];
+  /** Diferencias x_(n+1−i) − x_(i) que se ponderan con los coeficientes. */
+  diferencias: number[];
+  /** Suma de cuadrados Σ(x − x̄)². */
+  sumaCuadrados: number;
+}
+
+/** Evalúa el polinomio c0 + c1 x + c2 x² + … */
+function polinomio(coeficientes: readonly number[], x: number): number {
+  let resultado = 0;
+  for (let i = coeficientes.length - 1; i >= 0; i--) resultado = resultado * x + coeficientes[i];
+  return resultado;
+}
+
+/**
+ * Coeficientes a_i de Shapiro-Wilk según la aproximación de Royston (1992, algoritmo AS R94),
+ * la misma que emplean R (shapiro.test) y SciPy. Devuelve la mitad superior: a_1, …, a_⌊n/2⌋.
+ */
+function coeficientesShapiroWilk(n: number): number[] {
+  const mitad = Math.floor(n / 2);
+  if (n === 3) return [Math.SQRT1_2];
+  const c1 = [0, 0.221157, -0.147981, -2.07119, 4.434685, -2.706056];
+  const c2 = [0, 0.042981, -0.293762, -1.752461, 5.682633, -3.582633];
+  // m_i: valores esperados aproximados de las estadísticas de orden normales (negativos en la mitad inferior).
+  const m = Array.from({ length: mitad }, (_, i) => cuantilNormal((i + 1 - 0.375) / (n + 0.25)));
+  const sumaM2 = 2 * suma(m.map((valor) => valor * valor));
+  const raiz = Math.sqrt(sumaM2);
+  const rsn = 1 / Math.sqrt(n);
+  const a1 = polinomio(c1, rsn) - m[0] / raiz;
+  const a = m.map((valor) => -valor);
+  let inicio: number;
+  let factor: number;
+  if (n > 5) {
+    inicio = 2;
+    const a2 = -m[1] / raiz + polinomio(c2, rsn);
+    factor = Math.sqrt((sumaM2 - 2 * m[0] ** 2 - 2 * m[1] ** 2) / (1 - 2 * a1 ** 2 - 2 * a2 ** 2));
+    a[1] = a2;
+  } else {
+    inicio = 1;
+    factor = Math.sqrt((sumaM2 - 2 * m[0] ** 2) / (1 - 2 * a1 ** 2));
+  }
+  a[0] = a1;
+  for (let i = inicio; i < mitad; i++) a[i] = -m[i] / factor;
+  return a;
+}
+
+/**
+ * 4.2.5 Prueba de Shapiro-Wilk de normalidad (3 ≤ n ≤ 5000):
+ * W = (Σ a_i (x_(n+1−i) − x_(i)))² / Σ(x − x̄)². Valor p por la transformación normal de Royston (1992).
+ */
+export function pruebaShapiroWilk(datos: readonly number[], alfa: number): ResultadoShapiroWilk {
+  validarAlfa(alfa);
+  const n = datos.length;
+  if (n < 3) throw new ErrorCalculo('La prueba de Shapiro-Wilk requiere al menos tres observaciones.');
+  if (n > 5000) throw new ErrorCalculo('La aproximación de Royston es válida hasta n = 5000 observaciones.');
+  const x = ordenar(datos);
+  const mu = media(x);
+  const sumaCuadrados = suma(x.map((valor) => (valor - mu) ** 2));
+  if (!(sumaCuadrados > 0)) throw new ErrorCalculo('Los datos no presentan variabilidad; la prueba no está definida.');
+
+  const coeficientes = coeficientesShapiroWilk(n);
+  const diferencias = coeficientes.map((_, i) => x[n - 1 - i] - x[i]);
+  const numerador = suma(coeficientes.map((a, i) => a * diferencias[i]));
+  const W = Math.min(1, (numerador * numerador) / sumaCuadrados);
+
+  let valorP: number;
+  if (n === 3) {
+    valorP = Math.max(0, (6 / Math.PI) * (Math.asin(Math.sqrt(W)) - Math.PI / 3));
+  } else {
+    const w1 = Math.log(1 - W);
+    if (n <= 11) {
+      const gamma = polinomio([-2.273, 0.459], n);
+      if (w1 >= gamma) {
+        valorP = 0;
+      } else {
+        const y = -Math.log(gamma - w1);
+        const mPrueba = polinomio([0.544, -0.39978, 0.025054, -6.714e-4], n);
+        const sPrueba = Math.exp(polinomio([1.3822, -0.77857, 0.062767, -0.0020322], n));
+        valorP = sfNormal(y, mPrueba, sPrueba);
+      }
+    } else {
+      const lnN = Math.log(n);
+      const mPrueba = polinomio([-1.5861, -0.31082, -0.083751, 0.0038915], lnN);
+      const sPrueba = Math.exp(polinomio([-0.4803, -0.082676, 0.0030302], lnN));
+      valorP = sfNormal(w1, mPrueba, sPrueba);
+    }
+  }
+  valorP = Math.min(1, Math.max(0, valorP));
+  return {
+    n,
+    media: mu,
+    desviacion: desviacionEstandar(x),
+    W,
+    valorP,
+    rechazarH0: valorP < alfa,
+    alfa,
+    coeficientes,
+    diferencias,
+    sumaCuadrados,
+  };
 }
 
 export interface ResultadoKruskalWallis extends ContrasteCritico {
@@ -660,7 +776,7 @@ export interface ComparacionPareja {
 }
 
 export interface ResultadoComparaciones {
-  metodo: 'LSD de Fisher' | 'HSD de Tukey';
+  metodo: 'LSD de Fisher' | 'HSD de Tukey' | 'Dunnett';
   alfa: number;
   valorCritico: number;
   origenCritico: OrigenValor;
@@ -721,7 +837,38 @@ export function comparacionesTukey(anova: EntradaComparaciones, alfa: number): R
   return { metodo: 'HSD de Tukey', alfa, valorCritico: critico.valor, origenCritico: critico.origen, comparaciones };
 }
 
-/** Método de Dunnett (comparación contra un control). Planificado: requiere tablas de la t multivariada. */
-export function comparacionesDunnett(_anova: EntradaComparaciones, _control: number, _alfa: number): never {
-  throw new ErrorPendiente('Comparaciones de Dunnett contra un tratamiento control');
+/**
+ * 4.3.5 Método de Dunnett: compara cada tratamiento contra un control (prueba bilateral).
+ * d_i = (ȳ_i − ȳ_c) / √(MSE (1/n_i + 1/n_c)); se rechaza la igualdad si |d_i| > d_α(k − 1, N − k).
+ * El valor crítico se obtiene de la t multivariada con correlaciones λ_i λ_j, por lo que
+ * también es exacto con tamaños de muestra distintos.
+ */
+export function comparacionesDunnett(anova: EntradaComparaciones, control: number, alfa: number): ResultadoComparaciones {
+  validarAlfa(alfa);
+  const k = anova.medias.length;
+  if (k < 2) throw new ErrorCalculo('Dunnett requiere al menos un tratamiento además del control.');
+  if (!Number.isInteger(control) || control < 0 || control >= k) {
+    throw new ErrorCalculo(`El tratamiento control debe ser un número entre 1 y ${k}.`);
+  }
+  const tratamientos = Array.from({ length: k }, (_, i) => i).filter((i) => i !== control);
+  const tamanos = tratamientos.map((i) => anova.tamanos[i]);
+  const nControl = anova.tamanos[control];
+  const critico = cuantilDunnett(1 - alfa, tamanos, nControl, anova.glError, true);
+  const comparaciones = tratamientos.map((i) => {
+    const errorEstandar = Math.sqrt(anova.cuadradoMedioError * (1 / anova.tamanos[i] + 1 / nControl));
+    const diferencia = anova.medias[i] - anova.medias[control];
+    const umbral = critico * errorEstandar;
+    const estadistico = Math.abs(diferencia) / errorEstandar;
+    return {
+      i,
+      j: control,
+      diferencia,
+      umbral,
+      valorP: Math.min(1, Math.max(0, 1 - cdfDunnett(estadistico, tamanos, nControl, anova.glError, true))),
+      limiteInferior: diferencia - umbral,
+      limiteSuperior: diferencia + umbral,
+      significativa: Math.abs(diferencia) > umbral,
+    };
+  });
+  return { metodo: 'Dunnett', alfa, valorCritico: critico, origenCritico: 'motor', comparaciones };
 }

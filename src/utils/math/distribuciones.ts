@@ -484,6 +484,85 @@ export function cuantilRangoEstudentizado(p: number, k: number, gl: number): num
 }
 
 /* -------------------------------------------------------------------------- */
+/* Distribución de Dunnett (t multivariada con correlación de un factor)       */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Probabilidad, con varianza conocida, de que todas las comparaciones contra el control
+ * queden por debajo de d. Las variables Z_i = (Ȳ_i − Ȳ_c)/(σ√(1/n_i + 1/n_c)) tienen
+ * correlación ρ_ij = λ_i λ_j con λ_i = √(n_i/(n_i + n_c)), de modo que, condicionando en
+ * el término común W ~ N(0, 1), son independientes.
+ */
+function probabilidadDunnettNormal(d: number, lambdas: readonly number[], bilateral: boolean): number {
+  if (d <= 0) return 0;
+  const raices = lambdas.map((l) => Math.sqrt(1 - l * l));
+  const integrando = (w: number) => {
+    let producto = 1;
+    for (let i = 0; i < lambdas.length; i++) {
+      const superior = cdfNormalEstandar((d - lambdas[i] * w) / raices[i]);
+      const inferior = bilateral ? cdfNormalEstandar((-d - lambdas[i] * w) / raices[i]) : 0;
+      producto *= superior - inferior;
+      if (producto <= 0) return 0;
+    }
+    return pdfNormal(w) * producto;
+  };
+  return Math.min(1, Math.max(0, simpson(integrando, -8, 8, 200)));
+}
+
+/**
+ * Función de distribución del estadístico de Dunnett: P(máx |T_i| ≤ d) en la versión
+ * bilateral o P(máx T_i ≤ d) en la unilateral, con gl grados de libertad del error.
+ * `tamanos` contiene los tamaños de los tratamientos comparados; `tamanoControl`, el del control.
+ */
+export function cdfDunnett(
+  d: number,
+  tamanos: readonly number[],
+  tamanoControl: number,
+  gl: number,
+  bilateral = true,
+): number {
+  if (tamanos.length < 1) throw new RangeError('Dunnett requiere al menos un tratamiento además del control.');
+  if (d <= 0) return 0;
+  const lambdas = tamanos.map((n) => Math.sqrt(n / (n + tamanoControl)));
+  if (!Number.isFinite(gl)) return probabilidadDunnettNormal(d, lambdas, bilateral);
+  validarGradosLibertad(gl);
+  // Se integra sobre S = √(χ²(gl)/gl) en la variable u = ln(s), igual que el rango estudentizado.
+  const lnConstante = Math.LN2 + (gl / 2) * Math.log(gl / 2) - lnGamma(gl / 2);
+  const dispersion = 1 / Math.sqrt(2 * gl);
+  const inferior = Math.max(1e-5, 1 - 9 * dispersion);
+  const superior = 1 + 12 * dispersion + (gl < 5 ? 4 : 0);
+  const integrando = (u: number) => {
+    const s = Math.exp(u);
+    return Math.exp(lnConstante + gl * u - (gl * s * s) / 2) * probabilidadDunnettNormal(d * s, lambdas, bilateral);
+  };
+  return Math.min(1, Math.max(0, simpson(integrando, Math.log(inferior), Math.log(superior), 240)));
+}
+
+/** Valor crítico de Dunnett: d tal que la función de distribución vale p. */
+export function cuantilDunnett(
+  p: number,
+  tamanos: readonly number[],
+  tamanoControl: number,
+  gl: number,
+  bilateral = true,
+): number {
+  validarProbabilidad(p);
+  let lo = 0;
+  let hi = 4;
+  while (cdfDunnett(hi, tamanos, tamanoControl, gl, bilateral) < p && hi < 1e4) {
+    lo = hi;
+    hi *= 2;
+  }
+  for (let i = 0; i < 60; i++) {
+    const medio = 0.5 * (lo + hi);
+    if (cdfDunnett(medio, tamanos, tamanoControl, gl, bilateral) < p) lo = medio;
+    else hi = medio;
+    if (hi - lo < 1e-6) break;
+  }
+  return 0.5 * (lo + hi);
+}
+
+/* -------------------------------------------------------------------------- */
 /* Despacho genérico por distribución                                          */
 /* -------------------------------------------------------------------------- */
 

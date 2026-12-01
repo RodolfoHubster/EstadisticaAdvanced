@@ -1,19 +1,22 @@
 /**
- * Glosario con buscador y filtro por unidad. Los términos se obtienen de Firestore
- * y, en su ausencia, del catálogo local.
+ * Glosario con dos vistas: términos (compactos y desplegables) y simbología.
+ * Los datos provienen de Firestore y, en su ausencia, del catálogo local.
  */
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Icono } from '../../components/Iconos/Icono';
 import { CampoBusqueda } from '../../components/Inputs/CampoBusqueda';
 import { SelectorUnidad } from '../../components/Inputs/SelectorUnidad';
-import { Icono } from '../../components/Iconos/Icono';
 import { EncabezadoPagina } from '../../components/Layout/EncabezadoPagina';
 import { Formula } from '../../components/MathResults/Formula';
 import { GLOSARIO_LOCAL, type TerminoGlosario } from '../../data/glosario';
+import { SIMBOLOGIA_LOCAL, type Simbolo } from '../../data/simbologia';
 import { UNIDADES, type NumeroUnidad } from '../../data/temario';
 import { useFiltroUnidad } from '../../hooks/useFiltroUnidad';
-import { obtenerGlosario, type OrigenDatos } from '../../services/firestoreService';
 import { cx } from '../../utils/clases';
 import { normalizar } from '../../utils/texto';
+
+type Vista = 'terminos' | 'simbologia';
 
 function Resaltado({ texto, consulta }: { texto: string; consulta: string }) {
   if (!consulta) return <>{texto}</>;
@@ -29,70 +32,135 @@ function Resaltado({ texto, consulta }: { texto: string; consulta: string }) {
   );
 }
 
-function TarjetaTermino({ termino, consulta }: { termino: TerminoGlosario; consulta: string }) {
+function TarjetaTermino({
+  termino,
+  consulta,
+  abierto,
+  onAlternar,
+}: {
+  termino: TerminoGlosario;
+  consulta: string;
+  abierto: boolean;
+  onAlternar: () => void;
+}) {
   const unidad = UNIDADES.find((u) => u.numero === termino.unidad);
+  const idDetalle = `detalle-${termino.id}`;
   return (
-    <article className="relative overflow-hidden rounded-tarjeta bg-white py-4 pl-6 pr-5 shadow-tarjeta ring-1 ring-black/[0.035]">
-      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-uabc-dorado" />
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="font-display text-[15px] font-semibold text-uabc-verde">
-          <Resaltado texto={termino.termino} consulta={consulta} />
-        </h3>
+    <article className="relative overflow-hidden rounded-tarjeta bg-superficie shadow-tarjeta ring-1 ring-black/[0.035]">
+      <span aria-hidden="true" className={cx('absolute inset-y-0 left-0 w-1', abierto ? 'bg-marca' : 'bg-uabc-dorado')} />
+      <button
+        type="button"
+        onClick={onAlternar}
+        aria-expanded={abierto}
+        aria-controls={idDetalle}
+        className="flex w-full items-start gap-3 py-3.5 pl-5 pr-4 text-left transition-colors hover:bg-fondo/50"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-[15px] font-semibold text-uabc-verde">
+            <Resaltado texto={termino.termino} consulta={consulta} />
+          </span>
+          <span className="mt-0.5 block text-sm text-tinta-secundaria">{termino.resumen}</span>
+        </span>
         {termino.simbolo && (
-          <span className="shrink-0 rounded-md bg-fondo px-2 py-0.5 text-[13px] text-uabc-verde-noche">
+          <span className="mt-0.5 shrink-0 rounded-md bg-fondo px-2 py-0.5 text-[13px] text-uabc-verde-noche">
             <Formula expresion={termino.simbolo} />
           </span>
         )}
-      </div>
-      <p className="mt-1.5 text-sm leading-relaxed text-tinta">{termino.definicion}</p>
-      <p className="mt-2.5 font-mono text-[11px] text-tinta-secundaria">
-        §{termino.seccion} · Unidad {unidad?.romano}
-      </p>
+        <Icono
+          nombre="chevronAbajo"
+          className={cx('mt-1 h-4 w-4 shrink-0 text-tinta-secundaria transition-transform', abierto && 'rotate-180 text-uabc-verde')}
+        />
+      </button>
+      {abierto && (
+        <div id={idDetalle} className="border-t border-fondo pb-4 pl-5 pr-4 pt-3">
+          <p className="text-sm leading-relaxed text-tinta">{termino.definicion}</p>
+          {termino.simbologia && termino.simbologia.length > 0 && (
+            <dl className="mt-3 space-y-1.5 rounded-lg bg-fondo/70 px-3 py-2.5">
+              <p className="etiqueta-seccion mb-1">Simbología</p>
+              {termino.simbologia.map((entrada) => (
+                <div key={entrada.simbolo} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm">
+                  <dt className="font-mono font-medium text-uabc-verde">
+                    <Formula expresion={entrada.simbolo} />
+                  </dt>
+                  <dd className="text-tinta-secundaria">{entrada.significado}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <p className="mt-2.5 font-mono text-[11px] text-tinta-secundaria">
+            §{termino.seccion} · Unidad {unidad?.romano}
+          </p>
+        </div>
+      )}
     </article>
   );
 }
 
+function FilaSimbolo({ simbolo, consulta }: { simbolo: Simbolo; consulta: string }) {
+  return (
+    <div className="flex items-start gap-4 rounded-tarjeta bg-superficie px-4 py-3 shadow-tarjeta ring-1 ring-black/[0.035]">
+      <span className="grid min-h-[2.75rem] min-w-[3.5rem] shrink-0 place-items-center rounded-lg bg-uabc-verde-tenue px-2 text-lg text-uabc-verde">
+        <Formula expresion={simbolo.simbolo} />
+      </span>
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-uabc-verde-noche">
+          <Resaltado texto={simbolo.nombre} consulta={consulta} />
+          {simbolo.lectura && <span className="ml-2 font-normal italic text-tinta-secundaria">se lee «{simbolo.lectura}»</span>}
+        </p>
+        <p className="mt-0.5 text-sm leading-relaxed text-tinta-secundaria">{simbolo.significado}</p>
+      </div>
+    </div>
+  );
+}
+
+function contarPorUnidad<T extends { unidad: NumeroUnidad }>(elementos: T[]): Partial<Record<NumeroUnidad, number>> {
+  const conteo: Partial<Record<NumeroUnidad, number>> = {};
+  for (const elemento of elementos) conteo[elemento.unidad] = (conteo[elemento.unidad] ?? 0) + 1;
+  return conteo;
+}
+
 export default function Glosario() {
+  const [parametros, setParametros] = useSearchParams();
+  const vista: Vista = parametros.get('vista') === 'simbologia' ? 'simbologia' : 'terminos';
   const [unidad, setUnidad] = useFiltroUnidad();
   const [consulta, setConsulta] = useState('');
   const [terminos, setTerminos] = useState<TerminoGlosario[]>(GLOSARIO_LOCAL);
-  const [origen, setOrigen] = useState<OrigenDatos>('local');
-  const [aviso, setAviso] = useState<string | undefined>();
+  const [simbolos, setSimbolos] = useState<Simbolo[]>(SIMBOLOGIA_LOCAL);
+  const [abiertos, setAbiertos] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     let vigente = true;
-    obtenerGlosario().then((respuesta) => {
+    import('../../services/firestoreService').then(async ({ obtenerGlosario, obtenerSimbologia }) => {
+      const [glosario, simbologia] = await Promise.all([obtenerGlosario(), obtenerSimbologia()]);
       if (!vigente) return;
-      setTerminos(respuesta.terminos);
-      setOrigen(respuesta.origen);
-      setAviso(respuesta.aviso);
+      setTerminos(glosario.elementos);
+      setSimbolos(simbologia.elementos);
     });
     return () => {
       vigente = false;
     };
   }, []);
 
-  const consultaNormalizada = normalizar(consulta.trim());
+  const q = normalizar(consulta.trim());
 
-  const coincidentes = useMemo(
+  const terminosCoincidentes = useMemo(
     () =>
       terminos.filter(
-        (t) =>
-          !consultaNormalizada ||
-          normalizar(t.termino).includes(consultaNormalizada) ||
-          normalizar(t.definicion).includes(consultaNormalizada),
+        (t) => !q || normalizar(t.termino).includes(q) || normalizar(t.resumen).includes(q) || normalizar(t.definicion).includes(q),
       ),
-    [terminos, consultaNormalizada],
+    [terminos, q],
   );
 
-  const conteos = useMemo(() => {
-    const resultado: Partial<Record<NumeroUnidad, number>> = {};
-    for (const termino of coincidentes) resultado[termino.unidad] = (resultado[termino.unidad] ?? 0) + 1;
-    return resultado;
-  }, [coincidentes]);
+  const simbolosCoincidentes = useMemo(
+    () =>
+      simbolos.filter(
+        (s) => !q || normalizar(s.nombre).includes(q) || normalizar(s.significado).includes(q) || normalizar(s.simbolo).includes(q),
+      ),
+    [simbolos, q],
+  );
 
-  const grupos = useMemo(() => {
-    const visibles = coincidentes
+  const gruposTerminos = useMemo(() => {
+    const visibles = terminosCoincidentes
       .filter((t) => !unidad || t.unidad === unidad)
       .sort((a, b) => a.termino.localeCompare(b.termino, 'es'));
     const porLetra = new Map<string, TerminoGlosario[]>();
@@ -101,84 +169,143 @@ export default function Glosario() {
       porLetra.set(letra, [...(porLetra.get(letra) ?? []), termino]);
     }
     return [...porLetra.entries()];
-  }, [coincidentes, unidad]);
+  }, [terminosCoincidentes, unidad]);
 
-  const total = grupos.reduce((suma, [, lista]) => suma + lista.length, 0);
+  const gruposSimbolos = useMemo(
+    () =>
+      UNIDADES.filter((u) => !unidad || u.numero === unidad)
+        .map((u) => ({ unidad: u, simbolos: simbolosCoincidentes.filter((s) => s.unidad === u.numero) }))
+        .filter((grupo) => grupo.simbolos.length > 0),
+    [simbolosCoincidentes, unidad],
+  );
 
-  const irALetra = (letra: string) => {
-    document.getElementById(`letra-${letra}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const terminosVisibles = gruposTerminos.flatMap(([, lista]) => lista);
+  const total = vista === 'terminos' ? terminosVisibles.length : gruposSimbolos.reduce((s, g) => s + g.simbolos.length, 0);
+  const todosAbiertos = terminosVisibles.length > 0 && terminosVisibles.every((t) => abiertos.has(t.id));
+
+  const alternar = (id: string) =>
+    setAbiertos((previos) => {
+      const siguientes = new Set(previos);
+      if (siguientes.has(id)) siguientes.delete(id);
+      else siguientes.add(id);
+      return siguientes;
+    });
+
+  const cambiarVista = (nueva: Vista) => {
+    const siguientes = new URLSearchParams(parametros);
+    if (nueva === 'simbologia') siguientes.set('vista', 'simbologia');
+    else siguientes.delete('vista');
+    setParametros(siguientes, { replace: true });
   };
 
   return (
     <>
       <EncabezadoPagina
         etiqueta="Referencia conceptual"
-        titulo="Glosario de términos"
-        descripcion={<p>Definiciones de los conceptos del programa, organizadas por unidad y referidas a la sección del temario.</p>}
-        acciones={
-          <span
-            className={cx(
-              'inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium ring-1',
-              origen === 'firestore' ? 'bg-uabc-verde-tenue text-uabc-verde ring-uabc-verde/20' : 'bg-white text-tinta-secundaria ring-borde',
-            )}
-            title={aviso}
-          >
-            <Icono nombre="baseDatos" className="h-3.5 w-3.5" />
-            {origen === 'firestore' ? 'Fuente: Firestore' : 'Fuente: catálogo local'}
-          </span>
-        }
+        titulo="Glosario"
+        descripcion={<p>Toque un término para ver su definición completa y su simbología.</p>}
       />
 
-      <div className="space-y-4">
-        <CampoBusqueda valor={consulta} onCambio={setConsulta} etiqueta="Buscar en el glosario" placeholder="Buscar término o definición…" />
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <SelectorUnidad valor={unidad} onCambio={setUnidad} conteos={conteos} />
-          <p className="text-sm text-tinta-secundaria">
-            <span className="font-mono font-semibold text-tinta">{total}</span> {total === 1 ? 'término' : 'términos'}
-          </p>
-        </div>
-        {grupos.length > 1 && (
-          <nav aria-label="Índice alfabético" className="flex flex-wrap gap-1">
-            {grupos.map(([letra]) => (
-              <button
-                key={letra}
-                type="button"
-                onClick={() => irALetra(letra)}
-                className="h-7 w-7 rounded-md font-mono text-xs font-semibold text-tinta-secundaria transition-colors hover:bg-uabc-verde hover:text-white"
-              >
-                {letra}
-              </button>
-            ))}
-          </nav>
-        )}
+      <div role="tablist" aria-label="Vista del glosario" className="mb-4 inline-flex rounded-tarjeta bg-superficie p-1 shadow-sm ring-1 ring-borde/70">
+        {(
+          [
+            ['terminos', 'Términos', 'libro'],
+            ['simbologia', 'Simbología', 'formula'],
+          ] as const
+        ).map(([valor, etiqueta, icono]) => (
+          <button
+            key={valor}
+            type="button"
+            role="tab"
+            aria-selected={vista === valor}
+            onClick={() => cambiarVista(valor)}
+            className={cx(
+              'inline-flex items-center gap-2 rounded-[7px] px-4 py-2 text-sm transition-colors',
+              vista === valor ? 'bg-marca font-semibold text-white' : 'font-medium text-tinta-secundaria hover:text-uabc-verde',
+            )}
+          >
+            <Icono nombre={icono} className="h-4 w-4" />
+            {etiqueta}
+          </button>
+        ))}
       </div>
 
-      {grupos.length === 0 ? (
-        <div className="mt-10 rounded-tarjeta border border-dashed border-borde bg-white/60 px-6 py-12 text-center">
-          <p className="font-display text-base font-semibold text-uabc-verde-noche">Sin coincidencias</p>
-          <p className="mt-1 text-sm text-tinta-secundaria">No hay términos que coincidan con «{consulta}» en la unidad seleccionada.</p>
+      <div className="space-y-4">
+        <CampoBusqueda
+          valor={consulta}
+          onCambio={setConsulta}
+          etiqueta={vista === 'terminos' ? 'Buscar término' : 'Buscar símbolo'}
+          placeholder={vista === 'terminos' ? 'Buscar término…' : 'Buscar símbolo o significado…'}
+        />
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <SelectorUnidad
+            valor={unidad}
+            onCambio={setUnidad}
+            conteos={vista === 'terminos' ? contarPorUnidad(terminosCoincidentes) : contarPorUnidad(simbolosCoincidentes)}
+          />
+          <div className="flex items-center gap-3 text-sm text-tinta-secundaria">
+            {vista === 'terminos' && terminosVisibles.length > 0 && (
+              <button
+                type="button"
+                className="boton-texto text-[13px]"
+                onClick={() => setAbiertos(todosAbiertos ? new Set() : new Set(terminosVisibles.map((t) => t.id)))}
+              >
+                {todosAbiertos ? 'Contraer todo' : 'Desplegar todo'}
+              </button>
+            )}
+            <span>
+              <span className="font-mono font-semibold text-tinta">{total}</span> resultados
+            </span>
+          </div>
         </div>
-      ) : (
-        <div className="mt-8 space-y-8">
-          {grupos.map(([letra, lista]) => (
-            <section key={letra} id={`letra-${letra}`} className="scroll-mt-24">
+      </div>
+
+      {total === 0 ? (
+        <div className="mt-10 rounded-tarjeta border border-dashed border-borde bg-superficie/60 px-6 py-12 text-center">
+          <p className="font-display text-base font-semibold text-uabc-verde-noche">Sin coincidencias</p>
+          <p className="mt-1 text-sm text-tinta-secundaria">Pruebe con otra palabra o con otra unidad.</p>
+        </div>
+      ) : vista === 'terminos' ? (
+        <div className="mt-8 space-y-7">
+          {gruposTerminos.map(([letra, lista]) => (
+            <section key={letra} className="scroll-mt-24">
               <div className="mb-3 flex items-center gap-3">
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-uabc-verde font-display text-sm font-semibold text-white">
+                <span className="grid h-7 w-7 place-items-center rounded-lg bg-marca font-display text-sm font-semibold text-white">
                   {letra}
                 </span>
                 <span className="h-px flex-1 bg-borde/60" />
               </div>
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid items-start gap-3 md:grid-cols-2">
                 {lista.map((termino) => (
-                  <TarjetaTermino key={termino.id} termino={termino} consulta={consulta.trim()} />
+                  <TarjetaTermino
+                    key={termino.id}
+                    termino={termino}
+                    consulta={consulta.trim()}
+                    abierto={abiertos.has(termino.id)}
+                    onAlternar={() => alternar(termino.id)}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <div className="mt-8 space-y-8">
+          {gruposSimbolos.map((grupo) => (
+            <section key={grupo.unidad.numero}>
+              <h2 className="mb-3 flex items-baseline gap-3">
+                <span className="font-mono text-sm font-semibold text-uabc-dorado-hover">Unidad {grupo.unidad.romano}</span>
+                <span className="text-base font-semibold text-uabc-verde-noche">{grupo.unidad.tituloCorto}</span>
+              </h2>
+              <div className="grid gap-3 md:grid-cols-2">
+                {grupo.simbolos.map((simbolo) => (
+                  <FilaSimbolo key={simbolo.id} simbolo={simbolo} consulta={consulta.trim()} />
                 ))}
               </div>
             </section>
           ))}
         </div>
       )}
-
-      {aviso && <p className="mt-8 text-xs text-tinta-secundaria">{aviso}</p>}
     </>
   );
 }

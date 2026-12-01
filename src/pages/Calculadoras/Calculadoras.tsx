@@ -11,7 +11,7 @@ function TarjetaCalculadora({ calculadora }: { calculadora: DefinicionCalculador
   return (
     <Link
       to={`/calculadoras/${calculadora.id}`}
-      className="group relative flex flex-col rounded-tarjeta bg-white p-5 shadow-tarjeta ring-1 ring-black/[0.035] transition-all hover:-translate-y-0.5 hover:shadow-profunda hover:ring-uabc-verde/30"
+      className="group relative flex flex-col rounded-tarjeta bg-superficie p-5 shadow-tarjeta ring-1 ring-black/[0.035] transition-all hover:-translate-y-0.5 hover:shadow-profunda hover:ring-uabc-verde/30"
     >
       <div className="flex items-start justify-between gap-3">
         <span className="rounded-md bg-uabc-verde-tenue px-2 py-0.5 font-mono text-[11px] font-semibold text-uabc-verde">
@@ -50,19 +50,14 @@ export default function Calculadoras() {
       <EncabezadoPagina
         etiqueta="Motor de inferencia"
         titulo="Calculadoras"
-        descripcion={
-          <p>
-            Cada calculadora separa la captura de datos de los resultados, muestra las métricas intermedias y reporta el origen de
-            los valores críticos. Todos los cálculos se ejecutan localmente en el navegador.
-          </p>
-        }
+        descripcion={<p>Capture los datos y obtenga resultados, métricas y gráficas al instante.</p>}
       />
       <SelectorUnidad valor={unidad} onCambio={setUnidad} conteos={conteos} />
       <div className="mt-8 space-y-10">
         {unidades.map((u) => (
           <section key={u.numero} aria-labelledby={`calculadoras-unidad-${u.numero}`}>
             <div className="mb-4 flex items-center gap-4">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-tarjeta bg-uabc-verde font-display text-sm font-semibold text-uabc-dorado">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-tarjeta bg-marca font-display text-sm font-semibold text-uabc-dorado">
                 {u.romano}
               </span>
               <div>

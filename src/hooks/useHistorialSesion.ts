@@ -1,7 +1,7 @@
 /**
  * Historial de cálculos de la sesión actual del navegador (requerimiento de la fase 1:
- * sin cuentas de usuario). Se conserva en sessionStorage y se comparte entre vistas
- * mediante un almacén suscribible.
+ * sin cuentas de usuario). Se conserva solo en el navegador (sessionStorage) y se
+ * comparte entre vistas mediante un almacén suscribible; no se envía a ningún servidor.
  */
 import { useSyncExternalStore } from 'react';
 import type { NumeroUnidad } from '../data/temario';
@@ -17,7 +17,6 @@ export interface EntradaHistorial {
 }
 
 const CLAVE_HISTORIAL = 'estadistica-avanzada:historial';
-const CLAVE_SESION = 'estadistica-avanzada:sesion';
 const MAXIMO_ENTRADAS = 25;
 
 const suscriptores = new Set<() => void>();
@@ -54,20 +53,6 @@ function generarId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-/** Identificador anónimo y estable de la sesión del navegador. */
-export function obtenerIdSesion(): string {
-  try {
-    let id = sessionStorage.getItem(CLAVE_SESION);
-    if (!id) {
-      id = generarId();
-      sessionStorage.setItem(CLAVE_SESION, id);
-    }
-    return id;
-  } catch {
-    return 'sesion-sin-almacenamiento';
-  }
 }
 
 export function agregarAlHistorial(entrada: Omit<EntradaHistorial, 'id' | 'fecha'>): void {

@@ -16,6 +16,21 @@
       rel="stylesheet"
     />
     <title>Estadística Avanzada · UABC</title>
+    <script>
+      // Aplica el tema y el tamaño de letra guardados antes de pintar la página.
+      (function () {
+        var raiz = document.documentElement;
+        var oscuroSistema = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        try {
+          var tema = localStorage.getItem('ea-tema');
+          var letra = localStorage.getItem('ea-letra');
+          if (tema === 'oscuro' || (!tema && oscuroSistema)) raiz.classList.add('dark');
+          if (letra === 'grande' || letra === 'muy-grande') raiz.setAttribute('data-letra', letra);
+        } catch (e) {
+          if (oscuroSistema) raiz.classList.add('dark');
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

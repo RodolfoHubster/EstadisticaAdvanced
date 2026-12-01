@@ -11,6 +11,7 @@ import { GraficaBarras } from './GraficaBarras';
 import { GraficaDispersion } from './GraficaDispersion';
 import { GraficaDistribucion } from './GraficaDistribucion';
 import { GraficaIntervalo } from './GraficaIntervalo';
+import { ProcedimientoPasos } from './ProcedimientoPasos';
 import { TablaResultados } from './TablaResultados';
 import { textoPrincipal } from './textoResultado';
 import type { GraficaResultado, MetricaResultado, ResultadoCalculadora, ValorPrincipal } from './tipos';
@@ -60,7 +61,7 @@ function CeldasDeRelleno({ cantidad }: { cantidad: number }) {
         <div
           key={i}
           aria-hidden="true"
-          className={cx('bg-white', i < faltantesMovil ? 'block' : 'hidden', i < faltantesAmplio ? 'sm:block' : 'sm:hidden')}
+          className={cx('bg-superficie', i < faltantesMovil ? 'block' : 'hidden', i < faltantesAmplio ? 'sm:block' : 'sm:hidden')}
         />
       ))}
     </>
@@ -95,7 +96,7 @@ const TITULOS_GRAFICA: Record<GraficaResultado['tipo'], string> = {
 function EstadoVacio({ formulas }: { formulas: string[] }) {
   return (
     <div className="flex min-h-[340px] flex-col items-center justify-center rounded-tarjeta border border-dashed border-borde bg-fondo/50 px-6 py-10 text-center">
-      <span className="grid h-12 w-12 place-items-center rounded-full bg-white text-uabc-verde shadow-tarjeta">
+      <span className="grid h-12 w-12 place-items-center rounded-full bg-superficie text-uabc-verde shadow-tarjeta">
         <Icono nombre="curva" className="h-6 w-6" />
       </span>
       <p className="mt-4 font-display text-base font-semibold text-uabc-verde-noche">Sin resultados todavía</p>
@@ -104,7 +105,7 @@ function EstadoVacio({ formulas }: { formulas: string[] }) {
         ejemplo precargado.
       </p>
       {formulas.length > 0 && (
-        <div className="mt-6 w-full max-w-md space-y-1.5 rounded-tarjeta bg-white px-4 py-3 text-left shadow-sm ring-1 ring-black/5">
+        <div className="mt-6 w-full max-w-md space-y-1.5 rounded-tarjeta bg-superficie px-4 py-3 text-left shadow-sm ring-1 ring-black/5">
           <p className="etiqueta-seccion">Fórmulas que se aplicarán</p>
           {formulas.map((formula) => (
             <Formula key={formula} expresion={formula} bloque className="text-[13px] text-uabc-verde" />
@@ -127,7 +128,7 @@ export function PanelResultados({ resultado, error, desactualizado, formulas }: 
   const f = useMemo(() => crearFormateador(decimales), [decimales]);
 
   const selectorDecimales = (
-    <div className="flex items-center gap-1.5">
+    <div className="no-imprimir flex items-center gap-1.5">
       <span className="hidden text-xs text-tinta-secundaria sm:inline">Decimales</span>
       <div className="flex rounded-lg bg-fondo p-0.5 ring-1 ring-inset ring-borde/60">
         {OPCIONES_DECIMALES.map((opcion) => (
@@ -141,7 +142,7 @@ export function PanelResultados({ resultado, error, desactualizado, formulas }: 
             }}
             className={cx(
               'rounded-md px-2 py-0.5 font-mono text-xs transition-colors',
-              decimales === opcion ? 'bg-white font-semibold text-uabc-verde shadow-sm' : 'text-tinta-secundaria hover:text-tinta',
+              decimales === opcion ? 'bg-superficie font-semibold text-uabc-verde shadow-sm' : 'text-tinta-secundaria hover:text-tinta',
             )}
           >
             {opcion}
@@ -154,9 +155,24 @@ export function PanelResultados({ resultado, error, desactualizado, formulas }: 
   return (
     <Tarjeta
       etiqueta="Resultados y métricas"
-      titulo={resultado ? resultado.etiqueta : 'Salida del motor matemático'}
+      titulo={resultado ? resultado.etiqueta : 'Resultados'}
       icono="curva"
-      acciones={selectorDecimales}
+      acciones={
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {resultado && !error && (
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="boton-texto no-imprimir text-[13px]"
+              title="Imprimir los datos y resultados, o guardarlos como PDF"
+            >
+              <Icono nombre="imprimir" className="h-4 w-4" />
+              Imprimir / PDF
+            </button>
+          )}
+          {selectorDecimales}
+        </div>
+      }
     >
       {error ? (
         <div role="alert" className="flex items-start gap-3 rounded-tarjeta border border-estado-error/30 bg-estado-error/[0.06] px-4 py-3.5">
@@ -171,17 +187,17 @@ export function PanelResultados({ resultado, error, desactualizado, formulas }: 
       ) : (
         <div className={cx('space-y-6 transition-opacity', desactualizado && 'opacity-60')}>
           {desactualizado && (
-            <p className="flex items-center gap-2 rounded-lg bg-uabc-dorado-tenue px-3 py-2 text-xs font-medium text-[#7a5410]">
+            <p className="flex items-center gap-2 rounded-lg bg-uabc-dorado-tenue px-3 py-2 text-xs font-medium text-uabc-dorado-oscuro">
               <Icono nombre="info" className="h-4 w-4" />
               Los datos capturados cambiaron. Presione Calcular para actualizar los resultados.
             </p>
           )}
 
-          <div className="relative overflow-hidden rounded-tarjeta bg-uabc-verde px-5 py-5 text-white sm:px-6">
+          <div className="relative overflow-hidden rounded-tarjeta bg-marca px-5 py-5 text-white sm:px-6">
             <div aria-hidden="true" className="papel-milimetrado-claro absolute inset-0" />
             <div aria-hidden="true" className="absolute -right-10 -top-10 h-36 w-36 rounded-full border border-uabc-dorado/30" />
             <div className="relative">
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-etiqueta text-uabc-dorado">{resultado.etiqueta}</p>
+              <p className="font-mono text-xs font-semibold tracking-wide text-uabc-dorado">{resultado.etiqueta}</p>
               <p className="mt-2 break-words font-mono text-[1.65rem] font-semibold leading-tight tracking-tight cifra sm:text-[2rem]">
                 <ValorPrincipalVista principal={resultado.principal} f={f} />
               </p>
@@ -218,7 +234,7 @@ export function PanelResultados({ resultado, error, desactualizado, formulas }: 
                 >
                   <Icono
                     nombre={resultado.decision.rechazarH0 ? 'alerta' : 'check'}
-                    className={cx('mt-0.5 h-5 w-5 shrink-0', resultado.decision.rechazarH0 ? 'text-[#9a6a0f]' : 'text-uabc-verde')}
+                    className={cx('mt-0.5 h-5 w-5 shrink-0', resultado.decision.rechazarH0 ? 'text-uabc-dorado-texto' : 'text-uabc-verde')}
                   />
                   <div>
                     <p className="font-display text-sm font-semibold text-uabc-verde-noche">
@@ -242,7 +258,7 @@ export function PanelResultados({ resultado, error, desactualizado, formulas }: 
           {resultado.metricas.length > 0 && (
             <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-tarjeta border border-fondo bg-fondo sm:grid-cols-3">
               {resultado.metricas.map((metrica) => (
-                <div key={`${metrica.etiqueta}-${metrica.simbolo ?? ''}`} className="bg-white px-4 py-3">
+                <div key={`${metrica.etiqueta}-${metrica.simbolo ?? ''}`} className="bg-superficie px-4 py-3">
                   <dt className="flex items-baseline gap-1.5 text-xs text-tinta-secundaria">
                     {metrica.simbolo && <Formula expresion={metrica.simbolo} className="font-semibold text-uabc-verde" />}
                     <span className="truncate">{metrica.etiqueta}</span>
@@ -267,6 +283,8 @@ export function PanelResultados({ resultado, error, desactualizado, formulas }: 
 
           {resultado.tablas?.map((tabla) => <TablaResultados key={tabla.titulo} tabla={tabla} decimales={decimales} />)}
 
+          {resultado.pasos && <ProcedimientoPasos pasos={resultado.pasos(f)} />}
+
           {resultado.interpretacion && (
             <div className="flex gap-3 rounded-tarjeta bg-fondo/70 px-4 py-3.5">
               <Icono nombre="info" className="mt-0.5 h-5 w-5 shrink-0 text-uabc-verde" />
@@ -280,7 +298,7 @@ export function PanelResultados({ resultado, error, desactualizado, formulas }: 
           {resultado.avisos && resultado.avisos.length > 0 && (
             <ul className="space-y-1.5">
               {resultado.avisos.map((aviso) => (
-                <li key={aviso} className="flex items-start gap-2 text-xs text-[#7a5410]">
+                <li key={aviso} className="flex items-start gap-2 text-xs text-uabc-dorado-oscuro">
                   <Icono nombre="alerta" className="mt-px h-3.5 w-3.5 shrink-0" />
                   {aviso}
                 </li>
@@ -292,8 +310,8 @@ export function PanelResultados({ resultado, error, desactualizado, formulas }: 
             <p className="flex items-center gap-2 border-t border-fondo pt-4 text-xs text-tinta-secundaria">
               <Icono nombre={resultado.origenCriticos === 'tabla' ? 'tabla' : 'procesador'} className="h-4 w-4" />
               {resultado.origenCriticos === 'tabla'
-                ? 'Valores críticos consultados en la tabla local tablasCriticas.json.'
-                : 'Valores críticos calculados por el motor de distribuciones (combinación no tabulada).'}
+                ? 'Valores críticos tomados de las tablas estadísticas del curso.'
+                : 'Valores críticos calculados con precisión: la combinación de grados de libertad no aparece en las tablas impresas.'}
             </p>
           )}
         </div>

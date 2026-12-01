@@ -9,7 +9,9 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "tablas": "node scripts/generarTablasCriticas.ts"
+    "tablas": "node scripts/generarTablasCriticas.ts",
+    "desplegar": "npm test && npm run build && npx firebase-tools deploy",
+    "desplegar:reglas": "npx firebase-tools deploy --only firestore"
   },
   "dependencies": {
     "firebase": "^12.19.0",

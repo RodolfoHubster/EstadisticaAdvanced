@@ -67,6 +67,15 @@ export type GraficaResultado =
       etiquetaY: string;
     };
 
+/** Paso del procedimiento de solución, pensado para que el alumno lo reproduzca a mano. */
+export interface PasoProcedimiento {
+  titulo: string;
+  /** Expresiones en la sintaxis de Formula: fórmula general, sustitución y resultado. */
+  expresiones?: string[];
+  /** Explicación breve del paso. */
+  texto?: string;
+}
+
 export interface ResultadoCalculadora {
   /** Rótulo del resultado principal, por ejemplo "Intervalo de confianza al 95%". */
   etiqueta: string;
@@ -78,6 +87,8 @@ export interface ResultadoCalculadora {
   graficas?: GraficaResultado[];
   tablas?: TablaResultado[];
   interpretacion?: (f: Formateador) => string;
+  /** Procedimiento paso a paso, formateado con la precisión elegida. */
+  pasos?: (f: Formateador) => PasoProcedimiento[];
   avisos?: string[];
   /** Procedencia de los valores críticos consultados. */
   origenCriticos?: OrigenValor;

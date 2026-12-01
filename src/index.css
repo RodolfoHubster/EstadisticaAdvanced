@@ -3,9 +3,68 @@
 @tailwind utilities;
 
 @layer base {
+  /* Tema claro (predeterminado). Canales RGB para admitir opacidad en Tailwind. */
   :root {
     --altura-nav: 56px;
     color-scheme: light;
+
+    --c-verde: 0 102 51;
+    --c-verde-profundo: 0 77 38;
+    --c-verde-noche: 0 51 26;
+    --c-verde-tenue: 232 241 236;
+    --c-verde-claro: 207 232 218;
+    --c-dorado: 249 178 51;
+    --c-dorado-hover: 229 163 34;
+    --c-dorado-tenue: 255 248 234;
+    --c-dorado-texto: 154 106 15;
+    --c-dorado-oscuro: 122 84 16;
+    --c-azul: 0 51 102;
+    --c-marca: 0 102 51;
+    --c-sobre-dorado: 0 51 26;
+    --c-fondo: 244 244 244;
+    --c-superficie: 255 255 255;
+    --c-tinta: 51 51 51;
+    --c-tinta-secundaria: 102 102 102;
+    --c-borde: 204 204 204;
+    --c-error: 220 53 69;
+    --c-exito: 40 167 69;
+
+    --sombra-tarjeta: 0 4px 8px rgba(0, 0, 0, 0.102);
+    --sombra-profunda: 0 4px 10px rgba(0, 0, 0, 0.2);
+  }
+
+  /* Tema oscuro: superficies verde carbón y acentos aclarados para conservar el contraste. */
+  :root.dark {
+    color-scheme: dark;
+
+    --c-verde: 102 196 145;
+    --c-verde-profundo: 134 212 170;
+    --c-verde-noche: 220 237 227;
+    --c-verde-tenue: 27 52 39;
+    --c-dorado-tenue: 56 45 20;
+    --c-dorado-texto: 240 196 104;
+    --c-dorado-oscuro: 236 200 132;
+    --c-azul: 146 182 228;
+    --c-marca: 14 92 54;
+    --c-fondo: 14 22 18;
+    --c-superficie: 22 35 27;
+    --c-tinta: 226 232 228;
+    --c-tinta-secundaria: 165 182 171;
+    --c-borde: 56 76 63;
+    --c-error: 240 113 125;
+    --c-exito: 96 200 122;
+
+    --sombra-tarjeta: 0 0 0 1px rgb(255 255 255 / 0.05), 0 4px 10px rgba(0, 0, 0, 0.45);
+    --sombra-profunda: 0 0 0 1px rgb(255 255 255 / 0.06), 0 6px 16px rgba(0, 0, 0, 0.55);
+  }
+
+  /* Tamaño de letra elegido por el usuario (accesibilidad). */
+  :root[data-letra='grande'] {
+    font-size: 112.5%;
+  }
+
+  :root[data-letra='muy-grande'] {
+    font-size: 125%;
   }
 
   html {
@@ -36,8 +95,20 @@
   }
 
   :focus-visible {
-    outline: 2px solid #f9b233;
+    outline: 2px solid rgb(var(--c-dorado));
     outline-offset: 2px;
+  }
+
+  /* Respeta la preferencia del sistema de reducir animaciones. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
@@ -53,8 +124,8 @@
   /* Retícula tipo papel milimetrado: refuerza el carácter técnico sin competir con el contenido. */
   .papel-milimetrado {
     background-image:
-      linear-gradient(to right, rgb(0 102 51 / 0.055) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(0 102 51 / 0.055) 1px, transparent 1px);
+      linear-gradient(to right, rgb(var(--c-verde) / 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(var(--c-verde) / 0.055) 1px, transparent 1px);
     background-size: 24px 24px;
   }
 
@@ -66,18 +137,119 @@
   }
 
   .campo-base {
-    @apply w-full rounded-tarjeta border border-borde bg-fondo px-3.5 py-2.5 font-mono text-[15px] text-tinta transition-colors placeholder:text-tinta-secundaria/50 hover:border-tinta-secundaria/50 focus:border-uabc-verde focus:bg-white focus:outline-none focus:ring-2 focus:ring-uabc-dorado/40;
+    @apply w-full rounded-tarjeta border border-borde bg-fondo px-3.5 py-2.5 font-mono text-[15px] text-tinta transition-colors placeholder:text-tinta-secundaria/50 hover:border-tinta-secundaria/50 focus:border-uabc-verde focus:bg-superficie focus:outline-none focus:ring-2 focus:ring-uabc-dorado/40;
   }
 
   .boton-primario {
-    @apply inline-flex items-center justify-center gap-2 rounded-tarjeta bg-uabc-dorado px-5 py-2.5 font-display text-sm font-semibold text-uabc-verde-noche shadow-sm transition-colors hover:bg-uabc-dorado-hover focus-visible:outline-uabc-verde active:translate-y-px;
+    @apply inline-flex items-center justify-center gap-2 rounded-tarjeta bg-uabc-dorado px-5 py-2.5 font-display text-sm font-semibold text-sobre-dorado shadow-sm transition-colors hover:bg-uabc-dorado-hover focus-visible:outline-uabc-verde active:translate-y-px;
   }
 
   .boton-secundario {
-    @apply inline-flex items-center justify-center gap-2 rounded-tarjeta border border-borde bg-white px-4 py-2.5 text-sm font-medium text-tinta transition-colors hover:border-uabc-verde hover:text-uabc-verde;
+    @apply inline-flex items-center justify-center gap-2 rounded-tarjeta border border-borde bg-superficie px-4 py-2.5 text-sm font-medium text-tinta transition-colors hover:border-uabc-verde hover:text-uabc-verde;
   }
 
   .boton-texto {
     @apply inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-uabc-verde transition-colors hover:bg-uabc-verde-tenue;
+  }
+
+  /* Botón cuadrado de la barra de navegación (tema, tamaño de letra, ayuda). */
+  .boton-icono {
+    @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-tinta-secundaria transition-colors hover:bg-uabc-verde-tenue hover:text-uabc-verde;
+  }
+
+  /* Enlace para saltar al contenido: visible solo al recibir el foco con el teclado. */
+  .salto-contenido {
+    @apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-uabc-dorado focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-sobre-dorado focus:shadow-profunda;
+  }
+
+  /* Desplazamiento horizontal sin barra visible (la navegación en pantallas estrechas). */
+  .sin-barra {
+    scrollbar-width: none;
+  }
+
+  .sin-barra::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Elementos que solo aparecen en la versión impresa o en PDF. */
+  .solo-impresion {
+    display: none;
+  }
+}
+
+/*
+ * Impresión y "Guardar como PDF": se imprime siempre con la paleta clara, sin
+ * la barra de navegación, el pie ni los controles, y con el contenido a todo el ancho.
+ */
+@media print {
+  :root,
+  :root.dark {
+    color-scheme: light;
+
+    --c-verde: 0 102 51;
+    --c-verde-profundo: 0 77 38;
+    --c-verde-noche: 0 51 26;
+    --c-verde-tenue: 232 241 236;
+    --c-dorado-tenue: 255 248 234;
+    --c-dorado-texto: 154 106 15;
+    --c-dorado-oscuro: 122 84 16;
+    --c-azul: 0 51 102;
+    --c-marca: 0 102 51;
+    --c-fondo: 255 255 255;
+    --c-superficie: 255 255 255;
+    --c-tinta: 34 34 34;
+    --c-tinta-secundaria: 85 85 85;
+    --c-borde: 190 190 190;
+    --c-error: 220 53 69;
+    --c-exito: 40 167 69;
+
+    --sombra-tarjeta: none;
+    --sombra-profunda: none;
+    font-size: 90%;
+  }
+
+  @page {
+    margin: 14mm 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-imprimir {
+    display: none !important;
+  }
+
+  .solo-impresion {
+    display: block;
+  }
+
+  /* Las tarjetas no se cortan entre páginas cuando es posible. */
+  article,
+  section,
+  figure,
+  table,
+  tr {
+    break-inside: avoid;
+  }
+
+  .shadow-tarjeta,
+  .shadow-profunda {
+    box-shadow: none !important;
+    outline: 1px solid rgb(var(--c-borde));
+  }
+
+  .sticky {
+    position: static !important;
+  }
+
+  a[href^='http']::after {
+    content: '';
   }
 }

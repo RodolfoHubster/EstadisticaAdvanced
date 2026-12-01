@@ -2,104 +2,60 @@
  * Vista de calculadora con estructura dividida en tarjetas:
  * izquierda, captura de datos; derecha, resultados estadísticos y gráficas.
  */
-import { useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { Tarjeta } from '../../components/Cards/Tarjeta';
 import { TarjetaHistorial } from '../../components/Cards/TarjetaHistorial';
 import { Icono } from '../../components/Iconos/Icono';
-import { CampoDatos } from '../../components/Inputs/CampoDatos';
-import { CampoNumerico } from '../../components/Inputs/CampoNumerico';
-import { CampoOpciones } from '../../components/Inputs/CampoOpciones';
 import { EncabezadoPagina } from '../../components/Layout/EncabezadoPagina';
 import { Formula } from '../../components/MathResults/Formula';
 import { PanelResultados } from '../../components/MathResults/PanelResultados';
 import { textoPrincipal } from '../../components/MathResults/textoResultado';
 import type { ResultadoCalculadora } from '../../components/MathResults/tipos';
 import { obtenerUnidad } from '../../data/temario';
-import { agregarAlHistorial, obtenerIdSesion, useHistorialSesion } from '../../hooks/useHistorialSesion';
+import { agregarAlHistorial, useHistorialSesion } from '../../hooks/useHistorialSesion';
 import { cx } from '../../utils/clases';
 import { crearFormateador } from '../../utils/formato';
-import { ErrorCalculo, ErrorPendiente } from '../../utils/math/tipos';
+import { ErrorCalculo } from '../../utils/math/tipos';
 import NoEncontrado from '../NoEncontrado';
 import { calculadorasDeUnidad, obtenerCalculadora, type DefinicionCalculadora } from './definiciones';
-import { describirDatos, ErrorCampo } from './definiciones/lectura';
-import type { Campo, ValoresFormulario } from './definiciones/tipos';
+import { CampoCalculadora } from './CampoCalculadora';
+import { ErrorCampo } from './definiciones/lectura';
+import type { ValoresFormulario } from './definiciones/tipos';
 
 function mismosValores(a: ValoresFormulario, b: ValoresFormulario): boolean {
   const claves = new Set([...Object.keys(a), ...Object.keys(b)]);
   return [...claves].every((clave) => (a[clave] ?? '') === (b[clave] ?? ''));
 }
 
-/** Registro remoto opcional; se carga bajo demanda para no demorar la vista. */
-function registrarEnFirestore(definicion: DefinicionCalculadora, resumen: string): void {
-  import('../../services/firestoreService')
-    .then(({ registrarCalculo }) =>
-      registrarCalculo({ sesion: obtenerIdSesion(), calculadora: definicion.id, unidad: definicion.unidad, resumen }),
-    )
-    .catch(() => undefined);
-}
-
-interface CampoFormularioProps {
-  campo: Exclude<Campo, { tipo: 'separador' }>;
+/** Datos enviados desde la página de ejemplos al abrir la calculadora. */
+interface Precarga {
   valores: ValoresFormulario;
-  error?: string;
-  onCambio: (id: string, valor: string) => void;
+  titulo: string;
 }
 
-function CampoFormulario({ campo, valores, error, onCambio }: CampoFormularioProps) {
-  const valor = valores[campo.id] ?? '';
-  const cambiar = (nuevo: string) => onCambio(campo.id, nuevo);
-  switch (campo.tipo) {
-    case 'numero':
-      return (
-        <CampoNumerico
-          id={campo.id}
-          etiqueta={campo.etiqueta}
-          simbolo={campo.simbolo}
-          valor={valor}
-          onCambio={cambiar}
-          ayuda={campo.ayuda}
-          error={error}
-          sufijo={campo.sufijo}
-          placeholder={campo.placeholder}
-          sugerencias={campo.sugerencias}
-        />
-      );
-    case 'opciones':
-      return (
-        <CampoOpciones
-          id={campo.id}
-          etiqueta={campo.etiqueta}
-          valor={valor}
-          opciones={campo.opciones}
-          onCambio={cambiar}
-          ayuda={campo.ayuda}
-          destacado={campo.destacado}
-        />
-      );
-    case 'datos':
-      return (
-        <CampoDatos
-          id={campo.id}
-          etiqueta={campo.etiqueta}
-          valor={valor}
-          onCambio={cambiar}
-          filas={campo.filas}
-          placeholder={campo.placeholder}
-          ayuda={campo.ayuda}
-          error={error}
-          resumen={describirDatos(campo.formato, valor)}
-        />
-      );
+/** Acepta solo los campos que existen en la calculadora, convertidos a texto. */
+function leerPrecarga(estado: unknown, definicion: DefinicionCalculadora): Precarga | null {
+  if (!estado || typeof estado !== 'object' || !('valores' in estado)) return null;
+  const recibidos = (estado as { valores: unknown }).valores;
+  if (!recibidos || typeof recibidos !== 'object') return null;
+  const valores: ValoresFormulario = { ...definicion.valoresIniciales };
+  for (const clave of Object.keys(definicion.valoresIniciales)) {
+    const valor = (recibidos as Record<string, unknown>)[clave];
+    if (typeof valor === 'string' || typeof valor === 'number') valores[clave] = String(valor);
   }
+  const titulo = (estado as { titulo?: unknown }).titulo;
+  return { valores, titulo: typeof titulo === 'string' ? titulo : 'Ejemplo' };
 }
 
-function VistaCalculadora({ definicion }: { definicion: DefinicionCalculadora }) {
+function VistaCalculadora({ definicion, precarga }: { definicion: DefinicionCalculadora; precarga: Precarga | null }) {
   const unidad = obtenerUnidad(definicion.unidad);
   const hermanas = calculadorasDeUnidad(definicion.unidad);
   const historial = useHistorialSesion();
+  const precargaAplicada = useRef(false);
+  const [avisoPrecarga, setAvisoPrecarga] = useState(Boolean(precarga));
 
-  const [valores, setValores] = useState<ValoresFormulario>(definicion.valoresIniciales);
+  const [valores, setValores] = useState<ValoresFormulario>(precarga?.valores ?? definicion.valoresIniciales);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [resultado, setResultado] = useState<ResultadoCalculadora | null>(null);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
@@ -133,13 +89,12 @@ function VistaCalculadora({ definicion }: { definicion: DefinicionCalculadora })
         unidad: definicion.unidad,
         resumen,
       });
-      registrarEnFirestore(definicion, resumen);
     } catch (error) {
       if (error instanceof ErrorCampo) {
         setErrores({ [error.campo]: error.message });
         setErrorGeneral(null);
         document.getElementById(error.campo)?.focus();
-      } else if (error instanceof ErrorCalculo || error instanceof ErrorPendiente || error instanceof RangeError) {
+      } else if (error instanceof ErrorCalculo || error instanceof RangeError) {
         setErrorGeneral(error.message);
         setResultado(null);
       } else {
@@ -149,6 +104,16 @@ function VistaCalculadora({ definicion }: { definicion: DefinicionCalculadora })
       }
     }
   };
+
+  // Un ejemplo recibido desde la página de ejemplos se calcula al abrir la vista (una sola vez).
+  // La vista se vuelve a montar cuando cambia la precarga (key del componente), por eso no hay dependencias.
+  useEffect(() => {
+    if (precarga && !precargaAplicada.current) {
+      precargaAplicada.current = true;
+      ejecutar(precarga.valores);
+    }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const enviar = (evento: FormEvent) => {
     evento.preventDefault();
@@ -173,7 +138,7 @@ function VistaCalculadora({ definicion }: { definicion: DefinicionCalculadora })
     <>
       <EncabezadoPagina
         antes={
-          <nav aria-label="Ruta de navegación" className="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-tinta-secundaria">
+          <nav aria-label="Ruta de navegación" className="no-imprimir mb-4 flex flex-wrap items-center gap-1.5 text-xs text-tinta-secundaria">
             <Link to="/calculadoras" className="hover:text-uabc-verde">
               Calculadoras
             </Link>
@@ -189,14 +154,14 @@ function VistaCalculadora({ definicion }: { definicion: DefinicionCalculadora })
         titulo={definicion.titulo}
         descripcion={<p>{definicion.resumen}</p>}
         acciones={definicion.modalidades.map((modalidad) => (
-          <span key={modalidad} className="rounded-full bg-white px-3 py-1 text-xs font-medium text-tinta-secundaria ring-1 ring-borde">
+          <span key={modalidad} className="rounded-full bg-superficie px-3 py-1 text-xs font-medium text-tinta-secundaria ring-1 ring-borde">
             {modalidad}
           </span>
         ))}
       />
 
       {hermanas.length > 1 && (
-        <nav aria-label="Calculadoras de la unidad" className="-mx-1 mb-6 flex gap-2 overflow-x-auto px-1 pb-1">
+        <nav aria-label="Calculadoras de la unidad" className="no-imprimir -mx-1 mb-6 flex gap-2 overflow-x-auto px-1 pb-1">
           {hermanas.map((hermana) => (
             <Link
               key={hermana.id}
@@ -205,8 +170,8 @@ function VistaCalculadora({ definicion }: { definicion: DefinicionCalculadora })
               className={cx(
                 'inline-flex shrink-0 items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px] transition-colors',
                 hermana.id === definicion.id
-                  ? 'border-uabc-verde bg-uabc-verde text-white'
-                  : 'border-borde bg-white text-tinta-secundaria hover:border-uabc-verde hover:text-uabc-verde',
+                  ? 'border-marca bg-marca text-white'
+                  : 'border-borde bg-superficie text-tinta-secundaria hover:border-uabc-verde hover:text-uabc-verde',
               )}
             >
               <span className="font-mono text-[11px] opacity-80">§{hermana.seccion}</span>
@@ -214,6 +179,18 @@ function VistaCalculadora({ definicion }: { definicion: DefinicionCalculadora })
             </Link>
           ))}
         </nav>
+      )}
+
+      {precarga && avisoPrecarga && (
+        <div className="no-imprimir mb-5 flex items-center gap-3 rounded-tarjeta border border-uabc-dorado bg-uabc-dorado-tenue px-4 py-3 text-sm">
+          <Icono nombre="pizarra" className="h-5 w-5 shrink-0 text-uabc-dorado-texto" />
+          <p className="flex-1 text-tinta">
+            Datos cargados del ejemplo <span className="font-semibold">«{precarga.titulo}»</span>.
+          </p>
+          <button type="button" onClick={() => setAvisoPrecarga(false)} className="boton-texto text-xs" aria-label="Cerrar aviso">
+            <Icono nombre="cerrar" className="h-4 w-4" />
+          </button>
+        </div>
       )}
 
       <div className="grid items-start gap-6 lg:grid-cols-12">
@@ -227,7 +204,7 @@ function VistaCalculadora({ definicion }: { definicion: DefinicionCalculadora })
             titulo="Parámetros de entrada"
             icono="matriz"
             acciones={
-              <button type="button" onClick={cargarEjemplo} className="boton-texto text-[13px]" title={definicion.ejemplo.descripcion}>
+              <button type="button" onClick={cargarEjemplo} className="boton-texto no-imprimir text-[13px]" title={definicion.ejemplo.descripcion}>
                 <Icono nombre="matraz" className="h-4 w-4" />
                 Ejemplo
               </button>
@@ -245,13 +222,13 @@ function VistaCalculadora({ definicion }: { definicion: DefinicionCalculadora })
                     key={campo.id}
                     className={campo.ancho === 'medio' ? 'flex flex-col justify-end sm:col-span-1' : 'sm:col-span-2'}
                   >
-                    <CampoFormulario campo={campo} valores={valores} error={errores[campo.id]} onCambio={actualizar} />
+                    <CampoCalculadora campo={campo} valores={valores} error={errores[campo.id]} onCambio={actualizar} />
                   </div>
                 ),
               )}
             </div>
 
-            <div className="mt-6 flex items-center gap-3 border-t border-fondo pt-5">
+            <div className="no-imprimir mt-6 flex items-center gap-3 border-t border-fondo pt-5">
               <button type="submit" className="boton-primario flex-1">
                 <Icono nombre="calculadora" className="h-4 w-4" />
                 Calcular
@@ -261,12 +238,6 @@ function VistaCalculadora({ definicion }: { definicion: DefinicionCalculadora })
                 Limpiar
               </button>
             </div>
-            <p className="mt-4 flex gap-2 text-xs leading-relaxed text-tinta-secundaria">
-              <Icono nombre="matraz" className="mt-px h-3.5 w-3.5 shrink-0 text-uabc-verde" />
-              <span>
-                <span className="font-medium text-tinta">Ejemplo disponible.</span> {definicion.ejemplo.descripcion}
-              </span>
-            </p>
           </Tarjeta>
         </form>
 
@@ -294,7 +265,7 @@ function VistaCalculadora({ definicion }: { definicion: DefinicionCalculadora })
             <Icono nombre="flechaDerecha" className="h-3.5 w-3.5" />
           </Link>
         </Tarjeta>
-        <TarjetaHistorial entradas={historial} maximo={5} className="lg:col-span-5 xl:col-span-4" />
+        <TarjetaHistorial entradas={historial} maximo={5} className="no-imprimir lg:col-span-5 xl:col-span-4" />
       </div>
     </>
   );
@@ -302,9 +273,16 @@ function VistaCalculadora({ definicion }: { definicion: DefinicionCalculadora })
 
 export default function CalculadoraView() {
   const { calculadoraId } = useParams();
+  const ubicacion = useLocation();
   const definicion = obtenerCalculadora(calculadoraId);
   if (!definicion) {
     return <NoEncontrado mensaje="La calculadora solicitada no existe. Consulte el catálogo para elegir una técnica del temario." />;
   }
-  return <VistaCalculadora key={definicion.id} definicion={definicion} />;
+  return (
+    <VistaCalculadora
+      key={`${definicion.id}-${ubicacion.key}`}
+      definicion={definicion}
+      precarga={leerPrecarga(ubicacion.state, definicion)}
+    />
+  );
 }

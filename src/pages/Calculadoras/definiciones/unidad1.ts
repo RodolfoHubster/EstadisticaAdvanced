@@ -36,6 +36,7 @@ import {
   separador,
 } from './comunes';
 import { leerAlfa, leerConfianza, leerNumero, leerVector } from './lectura';
+import { dato, probabilidad, valor, type CalculoDetallado, type Pasos } from './procedimiento';
 import type { Campo, DefinicionCalculadora, ValoresFormulario } from './tipos';
 
 /* -------------------------------------------------------------------------- */
@@ -73,6 +74,112 @@ function leerMuestraVarianza(v: ValoresFormulario, sufijo = ''): MuestraVarianza
 
 function parametrosPrueba(v: ValoresFormulario) {
   return { alfa: leerAlfa(v), tipo: leerTipoPrueba(v) };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Ayudantes del procedimiento paso a paso                                     */
+/* -------------------------------------------------------------------------- */
+
+/** Paso que calcula una proporción muestral p̂ = x/n. */
+function pasoProporcion(exitos: number, n: number, p: number, simbolo: string, x: string, tamano: string): Pasos {
+  return (f) => [
+    { titulo: `Proporción muestral ${simbolo}`, expresiones: [`${simbolo} = ${x}/${tamano}`, `= ${exitos}/${n}`, `= ${f(p)}`] },
+  ];
+}
+
+function estimadorDiferencia(m1: MuestraResumida, m2: MuestraResumida): CalculoDetallado {
+  return { formula: '', sustitucion: () => `${dato(m1.media)} − ${dato(m2.media)}` };
+}
+
+function errorEstandarSigmas(m1: MuestraResumida, m2: MuestraResumida): CalculoDetallado {
+  return {
+    formula: 'EE = √(σ^{2}_{1}/n_{1} + σ^{2}_{2}/n_{2})',
+    sustitucion: () => `√(${dato(m1.desviacion)}^{2}/${m1.n} + ${dato(m2.desviacion)}^{2}/${m2.n})`,
+  };
+}
+
+function estadisticoDiferencia(
+  simbolo: string,
+  m1: MuestraResumida,
+  m2: MuestraResumida,
+  d0: number,
+  errorEstandar: number | undefined,
+): CalculoDetallado {
+  return {
+    formula: `${simbolo} = [(x̄_{1} − x̄_{2}) − d_{0}] / EE`,
+    sustitucion: (f) => `(${dato(m1.media)} − ${dato(m2.media)} − ${dato(d0)}) / ${f(errorEstandar ?? Number.NaN)}`,
+  };
+}
+
+/** Varianza combinada o grados de libertad de Welch, según el supuesto elegido. */
+function pasosDosMuestrasT(
+  m1: MuestraResumida,
+  m2: MuestraResumida,
+  detalle: { gl: number; glExactos?: number; desviacionCombinada?: number },
+): Pasos {
+  return (f) => {
+    if (detalle.desviacionCombinada !== undefined) {
+      return [
+        {
+          titulo: 'Desviación estándar combinada',
+          expresiones: [
+            's_{p} = √{[(n_{1} − 1)s^{2}_{1} + (n_{2} − 1)s^{2}_{2}] / (n_{1} + n_{2} − 2)}',
+            `= √{[(${m1.n - 1})(${dato(m1.desviacion)})^{2} + (${m2.n - 1})(${dato(m2.desviacion)})^{2}] / ${m1.n + m2.n - 2}}`,
+            `= ${f(detalle.desviacionCombinada)}`,
+          ],
+          texto: `Grados de libertad: ν = n₁ + n₂ − 2 = ${detalle.gl}.`,
+        },
+      ];
+    }
+    const a = m1.desviacion ** 2 / m1.n;
+    const b = m2.desviacion ** 2 / m2.n;
+    return [
+      {
+        titulo: 'Grados de libertad de Welch',
+        expresiones: [
+          'ν = (s^{2}_{1}/n_{1} + s^{2}_{2}/n_{2})^{2} / [(s^{2}_{1}/n_{1})^{2}/(n_{1} − 1) + (s^{2}_{2}/n_{2})^{2}/(n_{2} − 1)]',
+          `= (${f(a)} + ${f(b)})^{2} / [${f(a)}^{2}/${m1.n - 1} + ${f(b)}^{2}/${m2.n - 1}]`,
+          `= ${f(detalle.glExactos ?? Number.NaN)}  ⇒  ν = ${detalle.gl}`,
+        ],
+        texto: 'Se redondea hacia abajo para consultar la tabla t (resultado conservador).',
+      },
+    ];
+  };
+}
+
+function errorEstandarDosMuestrasT(
+  m1: MuestraResumida,
+  m2: MuestraResumida,
+  detalle: { desviacionCombinada?: number },
+): CalculoDetallado {
+  if (detalle.desviacionCombinada !== undefined) {
+    const sp = detalle.desviacionCombinada;
+    return { formula: 'EE = s_{p}√(1/n_{1} + 1/n_{2})', sustitucion: (f) => `${f(sp)} × √(1/${m1.n} + 1/${m2.n})` };
+  }
+  return {
+    formula: 'EE = √(s^{2}_{1}/n_{1} + s^{2}_{2}/n_{2})',
+    sustitucion: () => `√(${dato(m1.desviacion)}^{2}/${m1.n} + ${dato(m2.desviacion)}^{2}/${m2.n})`,
+  };
+}
+
+/** Diferencias de las observaciones pareadas y sus estadísticos resumidos. */
+function pasosDiferencias(resumen: { diferencias: number[]; n: number; mediaDiferencias: number; desviacionDiferencias: number }): Pasos {
+  const MOSTRAR = 12;
+  const lista = resumen.diferencias.slice(0, MOSTRAR).map((d) => String(Number(d.toFixed(6))));
+  const resto = resumen.diferencias.length > MOSTRAR ? `, … (${resumen.diferencias.length - MOSTRAR} más)` : '';
+  const suma = resumen.diferencias.reduce((acumulado, d) => acumulado + d, 0);
+  return (f) => [
+    { titulo: 'Diferencias de cada par', expresiones: ['d_{i} = x_{1i} − x_{2i}', `d = ${lista.join(', ')}${resto}`] },
+    {
+      titulo: 'Media y desviación de las diferencias',
+      expresiones: [
+        'd̄ = Σd_{i} / n',
+        `= ${f(suma)} / ${resumen.n} = ${f(resumen.mediaDiferencias)}`,
+        's_{d} = √[Σ(d_{i} − d̄)^{2} / (n − 1)]',
+        `= ${f(resumen.desviacionDiferencias)}`,
+      ],
+    },
+  ];
 }
 
 /* -------------------------------------------------------------------------- */
@@ -156,9 +263,17 @@ const mediaMuestraGrande: DefinicionCalculadora = {
     if (esModoPrueba(v)) {
       const mu0 = leerNumero(v, 'mu0', { etiqueta: 'La media hipotética' });
       const prueba = pruebaMediaZ(muestra, mu0, parametrosPrueba(v));
-      return { ...resultadoPrueba({ prueba, parametro: 'μ', valorNulo: String(mu0), simbolo: 'z' }), avisos };
+      const detalle = {
+        errorEstandar: { formula: 'EE = σ/√n', sustitucion: () => `${dato(muestra.desviacion)}/√${muestra.n}` },
+        estadistico: {
+          formula: 'z = (x̄ − μ_{0}) / EE',
+          sustitucion: (f: (x: number) => string) => `(${dato(muestra.media)} − ${dato(mu0)}) / ${f(prueba.errorEstandar ?? Number.NaN)}`,
+        },
+      };
+      return { ...resultadoPrueba({ prueba, parametro: 'μ', valorNulo: String(mu0), simbolo: 'z', detalle }), avisos };
     }
-    return { ...resultadoIntervalo({ ic: intervaloMediaZ(muestra, leerConfianza(v)), parametro: 'μ', simboloEstimador: 'x̄' }), avisos };
+    const detalle = { errorEstandar: { formula: 'EE = σ/√n', sustitucion: () => `${dato(muestra.desviacion)}/√${muestra.n}` } };
+    return { ...resultadoIntervalo({ ic: intervaloMediaZ(muestra, leerConfianza(v)), parametro: 'μ', simboloEstimador: 'x̄', detalle }), avisos };
   },
 };
 
@@ -197,9 +312,17 @@ const mediaMuestraPequena: DefinicionCalculadora = {
     if (esModoPrueba(v)) {
       const mu0 = leerNumero(v, 'mu0', { etiqueta: 'La media hipotética' });
       const prueba = pruebaMediaT(muestra, mu0, parametrosPrueba(v));
-      return { ...resultadoPrueba({ prueba, parametro: 'μ', valorNulo: String(mu0), simbolo: 't' }), avisos };
+      const detalle = {
+        errorEstandar: { formula: 'EE = s/√n', sustitucion: () => `${dato(muestra.desviacion)}/√${muestra.n}` },
+        estadistico: {
+          formula: 't = (x̄ − μ_{0}) / EE',
+          sustitucion: (f: (x: number) => string) => `(${dato(muestra.media)} − ${dato(mu0)}) / ${f(prueba.errorEstandar ?? Number.NaN)}`,
+        },
+      };
+      return { ...resultadoPrueba({ prueba, parametro: 'μ', valorNulo: String(mu0), simbolo: 't', detalle }), avisos };
     }
-    return { ...resultadoIntervalo({ ic: intervaloMediaT(muestra, leerConfianza(v)), parametro: 'μ', simboloEstimador: 'x̄' }), avisos };
+    const detalle = { errorEstandar: { formula: 'EE = s/√n', sustitucion: () => `${dato(muestra.desviacion)}/√${muestra.n}` } };
+    return { ...resultadoIntervalo({ ic: intervaloMediaT(muestra, leerConfianza(v)), parametro: 'μ', simboloEstimador: 'x̄', detalle }), avisos };
   },
 };
 
@@ -250,11 +373,23 @@ const proporcion: DefinicionCalculadora = {
           valorNulo: String(p0),
           simbolo: 'z',
           metricas: [{ simbolo: 'p̂', etiqueta: 'Proporción muestral', valor: p }],
+          detalle: {
+            previos: pasoProporcion(muestra.exitos, muestra.n, p, 'p̂', 'x', 'n'),
+            errorEstandar: { formula: 'EE = √(p_{0}q_{0}/n)', sustitucion: () => `√(${p0} × ${probabilidad(1 - p0)} / ${muestra.n})` },
+            estadistico: {
+              formula: 'z = (p̂ − p_{0}) / EE',
+              sustitucion: (f) => `(${f(p)} − ${p0}) / ${f(prueba.errorEstandar ?? Number.NaN)}`,
+            },
+          },
         }),
         avisos,
       };
     }
-    return { ...resultadoIntervalo({ ic: intervaloProporcion(muestra, leerConfianza(v)), parametro: 'p', simboloEstimador: 'p̂' }), avisos };
+    const detalle = {
+      estimador: { formula: 'x/n', sustitucion: () => `${muestra.exitos}/${muestra.n}` },
+      errorEstandar: { formula: 'EE = √(p̂q̂/n)', sustitucion: (f: (x: number) => string) => `√(${f(p)} × ${f(1 - p)} / ${muestra.n})` },
+    };
+    return { ...resultadoIntervalo({ ic: intervaloProporcion(muestra, leerConfianza(v)), parametro: 'p', simboloEstimador: 'p̂', detalle }), avisos };
   },
 };
 
@@ -300,7 +435,18 @@ const varianza: DefinicionCalculadora = {
     if (esModoPrueba(v)) {
       const varianza0 = leerNumero(v, 'varianza0', { etiqueta: 'La varianza hipotética', minimo: 0, minimoExclusivo: true });
       const prueba = pruebaVarianza(muestra, varianza0, parametrosPrueba(v));
-      return resultadoPrueba({ prueba, parametro: 'σ^{2}', valorNulo: String(varianza0), simbolo: 'χ^{2}' });
+      return resultadoPrueba({
+        prueba,
+        parametro: 'σ^{2}',
+        valorNulo: String(varianza0),
+        simbolo: 'χ^{2}',
+        detalle: {
+          estadistico: {
+            formula: 'χ^{2} = (n − 1)s^{2} / σ^{2}_{0}',
+            sustitucion: () => `(${muestra.n - 1})(${dato(muestra.varianza)}) / ${dato(varianza0)}`,
+          },
+        },
+      });
     }
     const ic = intervaloVarianza(muestra, leerConfianza(v));
     const resultado = resultadoIntervalo({
@@ -311,6 +457,18 @@ const varianza: DefinicionCalculadora = {
         { simbolo: 'σ', etiqueta: 'Límite inferior para σ', valor: ic.desviacionInferior },
         { simbolo: 'σ', etiqueta: 'Límite superior para σ', valor: ic.desviacionSuperior },
       ],
+      detalle: {
+        limites: {
+          inferior: {
+            formula: '(n − 1)s^{2} / χ^{2}_{α/2}',
+            sustitucion: (f) => `(${muestra.n - 1})(${dato(muestra.varianza)}) / ${f(ic.valoresCriticos[0])}`,
+          },
+          superior: {
+            formula: '(n − 1)s^{2} / χ^{2}_{1−α/2}',
+            sustitucion: (f) => `(${muestra.n - 1})(${dato(muestra.varianza)}) / ${f(ic.valoresCriticos[1])}`,
+          },
+        },
+      },
     });
     return { ...resultado, avisos: ['El procedimiento supone que la población muestreada es normal.'] };
   },
@@ -359,12 +517,22 @@ const diferenciaMediasConocida: DefinicionCalculadora = {
     if (esModoPrueba(v)) {
       const d0 = leerNumero(v, 'd0', { etiqueta: 'La diferencia hipotética' });
       const prueba = pruebaDiferenciaMediasZ(m1, m2, d0, parametrosPrueba(v));
-      return resultadoPrueba({ prueba, parametro: 'μ_{1} − μ_{2}', valorNulo: String(d0), simbolo: 'z' });
+      return resultadoPrueba({
+        prueba,
+        parametro: 'μ_{1} − μ_{2}',
+        valorNulo: String(d0),
+        simbolo: 'z',
+        detalle: {
+          errorEstandar: errorEstandarSigmas(m1, m2),
+          estadistico: estadisticoDiferencia('z', m1, m2, d0, prueba.errorEstandar),
+        },
+      });
     }
     return resultadoIntervalo({
       ic: intervaloDiferenciaMediasZ(m1, m2, leerConfianza(v)),
       parametro: 'μ_{1} − μ_{2}',
       simboloEstimador: 'x̄_{1} − x̄_{2}',
+      detalle: { estimador: estimadorDiferencia(m1, m2), errorEstandar: errorEstandarSigmas(m1, m2) },
       referencia: { valor: 0, etiqueta: '0' },
     });
   },
@@ -437,7 +605,18 @@ const diferenciaMediasDesconocida: DefinicionCalculadora = {
     if (esModoPrueba(v)) {
       const d0 = leerNumero(v, 'd0', { etiqueta: 'La diferencia hipotética' });
       const prueba = pruebaDiferenciaMediasT(m1, m2, d0, parametrosPrueba(v), iguales);
-      return resultadoPrueba({ prueba, parametro: 'μ_{1} − μ_{2}', valorNulo: String(d0), simbolo: 't', metricas: detalle(prueba) });
+      return resultadoPrueba({
+        prueba,
+        parametro: 'μ_{1} − μ_{2}',
+        valorNulo: String(d0),
+        simbolo: 't',
+        metricas: detalle(prueba),
+        detalle: {
+          previos: pasosDosMuestrasT(m1, m2, prueba),
+          errorEstandar: errorEstandarDosMuestrasT(m1, m2, prueba),
+          estadistico: estadisticoDiferencia('t', m1, m2, d0, prueba.errorEstandar),
+        },
+      });
     }
     const ic = intervaloDiferenciaMediasT(m1, m2, leerConfianza(v), iguales);
     return resultadoIntervalo({
@@ -445,6 +624,11 @@ const diferenciaMediasDesconocida: DefinicionCalculadora = {
       parametro: 'μ_{1} − μ_{2}',
       simboloEstimador: 'x̄_{1} − x̄_{2}',
       metricas: detalle(ic),
+      detalle: {
+        previos: pasosDosMuestrasT(m1, m2, ic),
+        estimador: estimadorDiferencia(m1, m2),
+        errorEstandar: errorEstandarDosMuestrasT(m1, m2, ic),
+      },
       referencia: { valor: 0, etiqueta: '0' },
     });
   },
@@ -487,12 +671,49 @@ const diferenciaProporciones: DefinicionCalculadora = {
         valorNulo: '0',
         simbolo: 'z',
         metricas: [{ simbolo: 'p̂', etiqueta: 'Proporción combinada', valor: prueba.proporcionCombinada }],
+        detalle: {
+          previos: (f) => [
+            ...pasoProporcion(m1.exitos, m1.n, m1.exitos / m1.n, 'p̂_{1}', 'x_{1}', 'n_{1}')(f),
+            ...pasoProporcion(m2.exitos, m2.n, m2.exitos / m2.n, 'p̂_{2}', 'x_{2}', 'n_{2}')(f),
+            {
+              titulo: 'Proporción combinada',
+              expresiones: [
+                'p̂ = (x_{1} + x_{2}) / (n_{1} + n_{2})',
+                `= (${m1.exitos} + ${m2.exitos}) / (${m1.n} + ${m2.n})`,
+                `= ${f(prueba.proporcionCombinada)}`,
+              ],
+            },
+          ],
+          errorEstandar: {
+            formula: 'EE = √[p̂q̂(1/n_{1} + 1/n_{2})]',
+            sustitucion: (f) =>
+              `√[${f(prueba.proporcionCombinada)} × ${f(1 - prueba.proporcionCombinada)} × (1/${m1.n} + 1/${m2.n})]`,
+          },
+          estadistico: {
+            formula: 'z = (p̂_{1} − p̂_{2}) / EE',
+            sustitucion: (f) => `(${f(m1.exitos / m1.n)} − ${f(m2.exitos / m2.n)}) / ${f(prueba.errorEstandar ?? Number.NaN)}`,
+          },
+        },
       });
     }
     return resultadoIntervalo({
       ic: intervaloDiferenciaProporciones(m1, m2, leerConfianza(v)),
       parametro: 'p_{1} − p_{2}',
       simboloEstimador: 'p̂_{1} − p̂_{2}',
+      detalle: {
+        previos: (f) => [
+          ...pasoProporcion(m1.exitos, m1.n, m1.exitos / m1.n, 'p̂_{1}', 'x_{1}', 'n_{1}')(f),
+          ...pasoProporcion(m2.exitos, m2.n, m2.exitos / m2.n, 'p̂_{2}', 'x_{2}', 'n_{2}')(f),
+        ],
+        errorEstandar: {
+          formula: 'EE = √(p̂_{1}q̂_{1}/n_{1} + p̂_{2}q̂_{2}/n_{2})',
+          sustitucion: (f) => {
+            const p1 = m1.exitos / m1.n;
+            const p2 = m2.exitos / m2.n;
+            return `√(${f(p1)} × ${f(1 - p1)} / ${m1.n} + ${f(p2)} × ${f(1 - p2)} / ${m2.n})`;
+          },
+        },
+      },
       referencia: { valor: 0, etiqueta: '0' },
     });
   },
@@ -529,14 +750,34 @@ const cocienteVarianzas: DefinicionCalculadora = {
     const m2 = leerMuestraVarianza(v, '2');
     if (esModoPrueba(v)) {
       const prueba = pruebaCocienteVarianzas(m1, m2, parametrosPrueba(v));
-      return resultadoPrueba({ prueba, parametro: 'σ^{2}_{1}/σ^{2}_{2}', valorNulo: '1', simbolo: 'F' });
+      return resultadoPrueba({
+        prueba,
+        parametro: 'σ^{2}_{1}/σ^{2}_{2}',
+        valorNulo: '1',
+        simbolo: 'F',
+        detalle: { estadistico: { formula: 'F = s^{2}_{1} / s^{2}_{2}', sustitucion: () => `${dato(m1.varianza)} / ${dato(m2.varianza)}` } },
+      });
     }
+    const ic = intervaloCocienteVarianzas(m1, m2, leerConfianza(v));
     return {
       ...resultadoIntervalo({
-        ic: intervaloCocienteVarianzas(m1, m2, leerConfianza(v)),
+        ic,
         parametro: 'σ^{2}_{1}/σ^{2}_{2}',
         simboloEstimador: 's^{2}_{1}/s^{2}_{2}',
         referencia: { valor: 1, etiqueta: '1' },
+        detalle: {
+          estimador: { formula: '', sustitucion: () => `${dato(m1.varianza)} / ${dato(m2.varianza)}` },
+          limites: {
+            inferior: {
+              formula: '(s^{2}_{1}/s^{2}_{2}) / f_{α/2}(ν_{1}, ν_{2})',
+              sustitucion: (f) => `${f(ic.estimador)} / ${f(ic.valoresCriticos[0])}`,
+            },
+            superior: {
+              formula: '(s^{2}_{1}/s^{2}_{2}) · f_{α/2}(ν_{2}, ν_{1})',
+              sustitucion: (f) => `${f(ic.estimador)} × ${f(ic.valoresCriticos[1])}`,
+            },
+          },
+        },
       }),
       avisos: ['El procedimiento supone que ambas poblaciones son normales.'],
     };
@@ -602,6 +843,14 @@ const muestrasPareadas: DefinicionCalculadora = {
           { simbolo: 'd̄', etiqueta: 'Media de las diferencias', valor: prueba.mediaDiferencias },
           { simbolo: 's_{d}', etiqueta: 'Desviación de las diferencias', valor: prueba.desviacionDiferencias },
         ],
+        detalle: {
+          previos: pasosDiferencias(prueba),
+          errorEstandar: { formula: 'EE = s_{d}/√n', sustitucion: (f) => `${f(prueba.desviacionDiferencias)}/√${prueba.n}` },
+          estadistico: {
+            formula: 't = (d̄ − d_{0}) / EE',
+            sustitucion: (f) => `(${valor(f, prueba.mediaDiferencias)} − ${dato(d0)}) / ${f(prueba.errorEstandar ?? Number.NaN)}`,
+          },
+        },
       });
     }
     const ic = intervaloMuestrasPareadas(x1, x2, leerConfianza(v));
@@ -613,6 +862,10 @@ const muestrasPareadas: DefinicionCalculadora = {
         { simbolo: 's_{d}', etiqueta: 'Desviación de las diferencias', valor: ic.desviacionDiferencias },
         { simbolo: 'n', etiqueta: 'Número de pares', valor: ic.n },
       ],
+      detalle: {
+        previos: pasosDiferencias(ic),
+        errorEstandar: { formula: 'EE = s_{d}/√n', sustitucion: (f) => `${f(ic.desviacionDiferencias)}/√${ic.n}` },
+      },
       referencia: { valor: 0, etiqueta: '0' },
     });
   },

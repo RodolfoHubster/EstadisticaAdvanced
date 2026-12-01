@@ -1,28 +1,43 @@
 rules_version = '2';
 
-// Reglas de seguridad de Cloud Firestore para el Sistema de Apoyo Digital.
-// El glosario es de solo lectura desde la aplicación; el historial acepta
-// registros anónimos con estructura validada y no permite modificarlos.
+// Reglas de seguridad de Cloud Firestore.
+// - El sistema es informativo: el contenido (glosario, simbología, formulario,
+//   bibliografía, ejemplos, material y avisos) se puede leer sin sesión.
+// - Solo pueden modificarlo los docentes que inician sesión con una cuenta de
+//   Google verificada del dominio @uabc.edu.mx y que están registrados en la
+//   colección `administradores` (identificador = correo en minúsculas o UID).
+// - La colección `administradores` se administra desde la consola de Firebase.
+// - Cualquier otra colección queda bloqueada.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    match /glosario/{termino} {
-      allow read: if true;
+    function esCuentaInstitucional() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower().matches('.*@uabc[.]edu[.]mx$');
+    }
+
+    function esDocente() {
+      return esCuentaInstitucional()
+        && (exists(/databases/$(database)/documents/administradores/$(request.auth.token.email.lower()))
+          || exists(/databases/$(database)/documents/administradores/$(request.auth.uid)));
+    }
+
+    function esContenidoPublico(coleccion) {
+      return coleccion in ['glosario', 'simbologia', 'formulario', 'bibliografia', 'ejemplos', 'material', 'avisos'];
+    }
+
+    // Cada docente puede comprobar únicamente su propio registro.
+    match /administradores/{id} {
+      allow read: if esCuentaInstitucional()
+        && (id == request.auth.uid || id == request.auth.token.email.lower());
       allow write: if false;
     }
 
-    match /historial/{registro} {
-      allow read: if true;
-      allow create: if request.resource.data.keys().hasOnly(['sesion', 'calculadora', 'unidad', 'resumen', 'creado'])
-        && request.resource.data.sesion is string
-        && request.resource.data.sesion.size() <= 64
-        && request.resource.data.calculadora is string
-        && request.resource.data.calculadora.size() <= 64
-        && request.resource.data.unidad in [1, 2, 3, 4]
-        && request.resource.data.resumen is string
-        && request.resource.data.resumen.size() <= 300
-        && request.resource.data.creado == request.time;
-      allow update, delete: if false;
+    match /{coleccion}/{documento} {
+      allow read: if esContenidoPublico(coleccion);
+      allow write: if esContenidoPublico(coleccion) && esDocente();
     }
   }
 }

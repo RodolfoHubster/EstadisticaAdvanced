@@ -34,7 +34,7 @@ export function CampoDatos({ id, etiqueta, valor, onCambio, filas = 4, placehold
         aria-describedby={idMensaje}
         className={cx(
           'campo-base cifra resize-y text-[13.5px] leading-6',
-          error && 'border-estado-error bg-white focus:border-estado-error focus:ring-estado-error/25',
+          error && 'border-estado-error bg-superficie focus:border-estado-error focus:ring-estado-error/25',
         )}
       />
       <MensajeCampo id={idMensaje} error={error} ayuda={ayuda} complemento={resumen} />

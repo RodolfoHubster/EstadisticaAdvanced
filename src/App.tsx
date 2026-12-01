@@ -13,6 +13,10 @@ const Formulario = lazy(() => import('./pages/Formulario/Formulario'));
 const Calculadoras = lazy(() => import('./pages/Calculadoras/Calculadoras'));
 const CalculadoraView = lazy(() => import('./pages/Calculadoras/CalculadoraView'));
 const Tablas = lazy(() => import('./pages/Tablas/Tablas'));
+const Ejemplos = lazy(() => import('./pages/Ejemplos/Ejemplos'));
+const Bibliografia = lazy(() => import('./pages/Bibliografia/Bibliografia'));
+const Material = lazy(() => import('./pages/Material/Material'));
+const Admin = lazy(() => import('./pages/Admin/Admin'));
 const NoEncontrado = lazy(() => import('./pages/NoEncontrado'));
 
 export default function App() {
@@ -26,6 +30,10 @@ export default function App() {
           <Route path="calculadoras" element={<Calculadoras />} />
           <Route path="calculadoras/:calculadoraId" element={<CalculadoraView />} />
           <Route path="tablas" element={<Tablas />} />
+          <Route path="ejemplos" element={<Ejemplos />} />
+          <Route path="bibliografia" element={<Bibliografia />} />
+          <Route path="material" element={<Material />} />
+          <Route path="admin" element={<Admin />} />
           <Route path="*" element={<NoEncontrado />} />
         </Route>
       </Routes>

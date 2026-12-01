@@ -2,7 +2,7 @@
  * Unidad I. Métodos de inferencia estadística.
  *
  * Fórmulas directas para intervalos de confianza y pruebas de hipótesis
- * de los temas 1.3 a 1.9 del Programa de Unidad de Aprendizaje (plan 2021-2).
+ * de los temas 1.3 a 1.9 del temario.
  * Todas las funciones operan con estadísticos resumidos; las muestras pareadas
  * aceptan directamente los datos observados.
  *

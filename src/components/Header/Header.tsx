@@ -44,7 +44,7 @@ function DecoracionDensidades() {
 
 export function Header() {
   return (
-    <header className="relative overflow-hidden border-b-encabezado border-uabc-dorado bg-uabc-verde text-white">
+    <header className="relative overflow-hidden border-b-encabezado border-uabc-dorado bg-marca text-white">
       <div aria-hidden="true" className="papel-milimetrado-claro absolute inset-0 opacity-60" />
       <DecoracionDensidades />
       <div className="relative mx-auto flex h-encabezado max-w-contenido items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
@@ -61,7 +61,7 @@ export function Header() {
         </Link>
         <div className="hidden shrink-0 text-right md:block">
           <p className="font-mono text-[11px] font-medium uppercase tracking-etiqueta text-uabc-dorado">
-            Plan de estudios 2021-2
+            FCITEC · Valle de las Palmas
           </p>
           <p className="mt-0.5 text-xs text-uabc-verde-claro">Ingeniería en Software y Tecnologías Emergentes</p>
         </div>

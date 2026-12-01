@@ -1,8 +1,9 @@
 /**
  * Calculadoras de la Unidad II: regresión lineal simple y correlación.
  */
-import type { TablaResultado } from '../../../components/MathResults/tipos';
-import { formatearPorcentaje } from '../../../utils/formato';
+import type { PasoProcedimiento, TablaResultado } from '../../../components/MathResults/tipos';
+import { formatearPorcentaje, type Formateador } from '../../../utils/formato';
+import { media, suma } from '../../../utils/math/descriptiva';
 import { cuantilT, sfT } from '../../../utils/math/distribuciones';
 import {
   correlacionPearson,
@@ -14,7 +15,36 @@ import {
 import type { ResultadoAndersonDarling } from '../../../utils/math/unidad4_anova';
 import { campoAlfa, campoConfianza, campoTipoPrueba, leerTipoPrueba, resultadoPrueba, separador, textoDecision } from './comunes';
 import { ErrorCampo, leerAlfa, leerConfianza, leerNumeroOpcional, leerVector } from './lectura';
+import { pasosDecision, probabilidad, valor } from './procedimiento';
 import type { DefinicionCalculadora, ValoresFormulario } from './tipos';
+
+/** Medias y sumas de cuadrados corregidas, primer bloque del procedimiento de regresión y correlación. */
+function pasosSumas(x: readonly number[], y: readonly number[], f: Formateador): PasoProcedimiento[] {
+  const n = x.length;
+  const mediaX = media(x);
+  const mediaY = media(y);
+  const sxx = suma(x.map((xi) => (xi - mediaX) ** 2));
+  const syy = suma(y.map((yi) => (yi - mediaY) ** 2));
+  const sxy = suma(x.map((xi, i) => (xi - mediaX) * (y[i] - mediaY)));
+  return [
+    {
+      titulo: 'Medias muestrales',
+      expresiones: [
+        `x̄ = Σx_{i}/n = ${f(suma(x))}/${n} = ${f(mediaX)}`,
+        `ȳ = Σy_{i}/n = ${f(suma(y))}/${n} = ${f(mediaY)}`,
+      ],
+    },
+    {
+      titulo: 'Sumas de cuadrados y de productos cruzados',
+      expresiones: [
+        `S_{xx} = Σ(x_{i} − x̄)^{2} = ${f(sxx)}`,
+        `S_{yy} = Σ(y_{i} − ȳ)^{2} = ${f(syy)}`,
+        `S_{xy} = Σ(x_{i} − x̄)(y_{i} − ȳ) = ${f(sxy)}`,
+      ],
+      texto: 'Equivalen a Σx² − (Σx)²/n, Σy² − (Σy)²/n y Σxy − (Σx)(Σy)/n.',
+    },
+  ];
+}
 
 const EJEMPLO_X = '2.1 3.4 4.0 5.2 6.1 7.3 8.0 9.4 10.2 11.5';
 const EJEMPLO_Y = '18 26 30 38 45 50 57 66 70 80';
@@ -206,6 +236,71 @@ const regresionSimple: DefinicionCalculadora = {
         },
       ],
       tablas,
+      pasos: (f) => [
+        ...pasosSumas(x, y, f),
+        {
+          titulo: 'Coeficientes de la recta',
+          expresiones: [
+            'b_{1} = S_{xy}/S_{xx}',
+            `= ${valor(f, modelo.sxy)}/${f(modelo.sxx)} = ${f(modelo.b1)}`,
+            'b_{0} = ȳ − b_{1}x̄',
+            `= ${valor(f, modelo.mediaY)} − (${f(modelo.b1)})(${f(modelo.mediaX)}) = ${f(modelo.b0)}`,
+          ],
+        },
+        {
+          titulo: 'Recta ajustada',
+          expresiones: [`ŷ = ${f(modelo.b0)} ${modelo.b1 < 0 ? '−' : '+'} ${f(Math.abs(modelo.b1))}x`],
+        },
+        {
+          titulo: 'Descomposición de la variabilidad',
+          expresiones: [
+            `SST = S_{yy} = ${f(modelo.sst)}`,
+            `SSR = b_{1}S_{xy} = ${f(modelo.ssr)}`,
+            `SSE = SST − SSR = ${f(modelo.sse)}`,
+            `s^{2} = SSE/(n − 2) = ${f(modelo.sse)}/${modelo.gl} = ${f(modelo.mse)},   s = ${f(modelo.s)}`,
+          ],
+        },
+        {
+          titulo: 'Coeficientes de determinación y correlación',
+          expresiones: [
+            `R^{2} = SSR/SST = ${f(modelo.ssr)}/${f(modelo.sst)} = ${f(modelo.r2)}`,
+            `r = ${modelo.b1 < 0 ? '−' : '+'}√R^{2} = ${f(modelo.r)}`,
+          ],
+        },
+        {
+          titulo: 'Estadístico para H₀: β₁ = 0',
+          expresiones: [
+            's_{b1} = s/√S_{xx}',
+            `= ${f(modelo.s)}/√${f(modelo.sxx)} = ${f(modelo.errorEstandarB1)}`,
+            't = b_{1}/s_{b1}',
+            `= ${valor(f, modelo.b1)}/${f(modelo.errorEstandarB1)} = ${f(pendiente.estadistico)}`,
+          ],
+          texto: `Bajo H₀ sigue una distribución t con ν = n − 2 = ${modelo.gl} grados de libertad; α = ${probabilidad(alfa)}.`,
+        },
+        ...pasosDecision(pendiente, 't', f),
+        {
+          titulo: `Intervalo de confianza para β₁ (${nivel})`,
+          expresiones: [
+            'b_{1} ± t_{α/2} · s_{b1}',
+            `= ${f(modelo.b1)} ± (${f(tCritico)})(${f(modelo.errorEstandarB1)})`,
+            `${f(pendiente.intervalo.limiteInferior)} < β_{1} < ${f(pendiente.intervalo.limiteSuperior)}`,
+          ],
+        },
+        ...(prediccion && x0 !== undefined
+          ? [
+              {
+                titulo: `Predicción en x₀ = ${x0}`,
+                expresiones: [
+                  `ŷ_{0} = b_{0} + b_{1}x_{0} = ${f(modelo.b0)} + (${f(modelo.b1)})(${x0}) = ${f(prediccion.yEstimada)}`,
+                  'Respuesta media: ŷ_{0} ± t_{α/2} · s√(1/n + (x_{0} − x̄)^{2}/S_{xx})',
+                  `= (${f(prediccion.intervaloMedia[0])}, ${f(prediccion.intervaloMedia[1])})`,
+                  'Nueva observación: ŷ_{0} ± t_{α/2} · s√(1 + 1/n + (x_{0} − x̄)^{2}/S_{xx})',
+                  `= (${f(prediccion.intervaloPrediccion[0])}, ${f(prediccion.intervaloPrediccion[1])})`,
+                ],
+              },
+            ]
+          : []),
+      ],
       interpretacion: (f) =>
         `Por cada unidad que aumenta x, la respuesta ${modelo.b1 >= 0 ? 'aumenta' : 'disminuye'} en promedio ${f(Math.abs(modelo.b1))} unidades. El modelo explica el ${formatearPorcentaje(modelo.r2)} de la variabilidad observada en y (R² = ${f(modelo.r2)}).`,
     };
@@ -256,6 +351,22 @@ const correlacion: DefinicionCalculadora = {
         { simbolo: 'r^{2}', etiqueta: 'Coeficiente de determinación', valor: prueba.r2 },
         { etiqueta: 'Intensidad de la relación', valor: intensidad(prueba.r) },
       ],
+      detalle: {
+        previos: (f) => {
+          const sumas = pasosSumas(x, y, f);
+          return [
+            ...sumas,
+            {
+              titulo: 'Coeficiente de correlación',
+              expresiones: ['r = S_{xy} / √(S_{xx}S_{yy})', `= ${f(prueba.r)}`, `r^{2} = ${f(prueba.r2)}`],
+            },
+          ];
+        },
+        estadistico: {
+          formula: 't = r√(n − 2) / √(1 − r^{2})',
+          sustitucion: (f) => `${valor(f, prueba.r)} × √${prueba.n - 2} / √(1 − ${f(prueba.r2)})`,
+        },
+      },
     });
     return {
       ...base,

@@ -1,6 +1,6 @@
 /**
  * Temario oficial del Programa de Unidad de Aprendizaje "Estadística Avanzada",
- * plan de estudios 2021-2, Ingeniería en Software y Tecnologías Emergentes (UABC).
+ * Ingeniería en Software y Tecnologías Emergentes (UABC).
  */
 
 export type NumeroUnidad = 1 | 2 | 3 | 4;
@@ -145,7 +145,7 @@ export const UNIDADES: Unidad[] = [
           { seccion: '4.3.2', titulo: 'Análisis de varianza (ANOVA) de un solo factor' },
           { seccion: '4.3.3', titulo: 'Diseño de bloques completamente aleatorizados' },
           { seccion: '4.3.4', titulo: 'Análisis de varianza para un diseño factorial' },
-          // El PUA numera este tema también como 4.3.4; se asigna 4.3.5 para que cada sección sea única.
+          // El programa oficial numera este tema también como 4.3.4; se asigna 4.3.5 para que cada sección sea única.
           { seccion: '4.3.5', titulo: 'Comparación de parejas de medias de tratamiento' },
         ],
       },

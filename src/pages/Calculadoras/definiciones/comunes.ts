@@ -5,6 +5,7 @@ import { notacionPlana } from '../../../components/MathResults/textoResultado';
 import type { MetricaResultado, ResultadoCalculadora } from '../../../components/MathResults/tipos';
 import { formatearPorcentaje, formatearValorP, type Formateador } from '../../../utils/formato';
 import type { IntervaloConfianza, ResultadoPrueba, TipoPrueba } from '../../../utils/math/tipos';
+import { pasosIntervalo, pasosPrueba, type DetalleIntervalo, type DetallePrueba } from './procedimiento';
 import type { CampoNumero, CampoOpciones, CampoSeparador, ValoresFormulario } from './tipos';
 
 /* -------------------------------------------------------------------------- */
@@ -138,9 +139,11 @@ interface OpcionesIntervalo {
   simboloEstimador: string;
   metricas?: MetricaResultado[];
   referencia?: { valor: number; etiqueta: string };
+  /** Sustituciones numéricas para el procedimiento paso a paso. */
+  detalle?: DetalleIntervalo;
 }
 
-export function resultadoIntervalo({ ic, parametro, simboloEstimador, metricas = [], referencia }: OpcionesIntervalo): ResultadoCalculadora {
+export function resultadoIntervalo({ ic, parametro, simboloEstimador, metricas = [], referencia, detalle }: OpcionesIntervalo): ResultadoCalculadora {
   const nivel = formatearPorcentaje(ic.nivelConfianza);
   const nombreParametro = notacionPlana(parametro);
   return {
@@ -164,6 +167,7 @@ export function resultadoIntervalo({ ic, parametro, simboloEstimador, metricas =
         referencia,
       },
     ],
+    pasos: pasosIntervalo(ic, parametro, simboloEstimador, detalle),
     interpretacion: (f) =>
       `Con un nivel de confianza del ${nivel}, se estima que ${nombreParametro} se encuentra entre ${f(ic.limiteInferior)} y ${f(ic.limiteSuperior)}. Si el muestreo se repitiera muchas veces, aproximadamente el ${nivel} de los intervalos construidos con este procedimiento contendrían al valor verdadero del parámetro.`,
   };
@@ -208,9 +212,11 @@ interface OpcionesPrueba {
   /** Símbolo del estadístico: "z", "t", "χ^{2}" o "F". */
   simbolo: string;
   metricas?: MetricaResultado[];
+  /** Sustituciones numéricas para el procedimiento paso a paso. */
+  detalle?: DetallePrueba;
 }
 
-export function resultadoPrueba({ prueba, parametro, valorNulo, simbolo, metricas = [] }: OpcionesPrueba): ResultadoCalculadora {
+export function resultadoPrueba({ prueba, parametro, valorNulo, simbolo, metricas = [], detalle }: OpcionesPrueba): ResultadoCalculadora {
   const tipo = prueba.tipo;
   return {
     etiqueta: `Prueba ${NOMBRE_PRUEBA[tipo]} · α = ${prueba.alfa}`,
@@ -240,6 +246,7 @@ export function resultadoPrueba({ prueba, parametro, valorNulo, simbolo, metrica
         alfa: prueba.alfa,
       },
     ],
+    pasos: pasosPrueba(prueba, simbolo, detalle),
     interpretacion: () =>
       prueba.rechazarH0
         ? `Al nivel de significancia α = ${prueba.alfa}, los datos muestrales son incompatibles con H₀: ${notacionPlana(`${parametro} = ${valorNulo}`)}. La probabilidad de observar un resultado al menos tan extremo, si H₀ fuera cierta, es ${formatearValorP(prueba.valorP)}.`

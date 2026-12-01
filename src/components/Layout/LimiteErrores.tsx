@@ -33,7 +33,7 @@ export class LimiteErrores extends Component<LimiteErroresProps, EstadoLimite> {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div role="alert" className="mx-auto max-w-xl rounded-tarjeta bg-white px-6 py-8 text-center shadow-tarjeta">
+      <div role="alert" className="mx-auto max-w-xl rounded-tarjeta bg-superficie px-6 py-8 text-center shadow-tarjeta">
         <p className="font-mono text-sm font-semibold text-estado-error">Error en la vista</p>
         <h1 className="mt-2 text-xl font-semibold text-uabc-verde">No fue posible mostrar este módulo</h1>
         <p className="mt-2 text-sm text-tinta-secundaria">{this.state.error.message}</p>

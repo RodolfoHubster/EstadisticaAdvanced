@@ -44,7 +44,7 @@ export function GraficaDispersion({ puntos, recta, identidad, etiquetaX, etiquet
         </defs>
         {marcasY.map((marca) => (
           <g key={`y-${marca}`}>
-            <line x1={MARGEN.izquierda} x2={ANCHO - MARGEN.derecha} y1={escalaY(marca)} y2={escalaY(marca)} stroke="#f4f4f4" />
+            <line className="stroke-borde/40" x1={MARGEN.izquierda} x2={ANCHO - MARGEN.derecha} y1={escalaY(marca)} y2={escalaY(marca)} />
             <text x={MARGEN.izquierda - 8} y={escalaY(marca) + 3.5} textAnchor="end" className="fill-tinta-secundaria font-mono text-[10px]">
               {etiquetaMarca(marca)}
             </text>
@@ -52,17 +52,17 @@ export function GraficaDispersion({ puntos, recta, identidad, etiquetaX, etiquet
         ))}
         {marcasX.map((marca) => (
           <g key={`x-${marca}`}>
-            <line x1={escalaX(marca)} x2={escalaX(marca)} y1={MARGEN.superior} y2={ALTO - MARGEN.inferior} stroke="#f4f4f4" />
+            <line className="stroke-borde/40" x1={escalaX(marca)} x2={escalaX(marca)} y1={MARGEN.superior} y2={ALTO - MARGEN.inferior} />
             <text x={escalaX(marca)} y={ALTO - MARGEN.inferior + 16} textAnchor="middle" className="fill-tinta-secundaria font-mono text-[10px]">
               {etiquetaMarca(marca)}
             </text>
           </g>
         ))}
-        <line x1={MARGEN.izquierda} x2={ANCHO - MARGEN.derecha} y1={ALTO - MARGEN.inferior} y2={ALTO - MARGEN.inferior} stroke="#cccccc" />
-        <line x1={MARGEN.izquierda} x2={MARGEN.izquierda} y1={MARGEN.superior} y2={ALTO - MARGEN.inferior} stroke="#cccccc" />
+        <line className="stroke-borde" x1={MARGEN.izquierda} x2={ANCHO - MARGEN.derecha} y1={ALTO - MARGEN.inferior} y2={ALTO - MARGEN.inferior} />
+        <line className="stroke-borde" x1={MARGEN.izquierda} x2={MARGEN.izquierda} y1={MARGEN.superior} y2={ALTO - MARGEN.inferior} />
         <g clipPath={`url(#${idRecorte})`}>
           {identidad && (
-            <line x1={escalaX(x0)} y1={escalaY(x0)} x2={escalaX(x1)} y2={escalaY(x1)} stroke="#666666" strokeDasharray="5 4" />
+            <line className="stroke-tinta-secundaria" x1={escalaX(x0)} y1={escalaY(x0)} x2={escalaX(x1)} y2={escalaY(x1)} strokeDasharray="5 4" />
           )}
           {recta && (
             <line
@@ -70,12 +70,12 @@ export function GraficaDispersion({ puntos, recta, identidad, etiquetaX, etiquet
               y1={escalaY(recta.b0 + recta.b1 * x0)}
               x2={escalaX(x1)}
               y2={escalaY(recta.b0 + recta.b1 * x1)}
-              stroke="#e5a322"
+             className="stroke-uabc-dorado-hover"
               strokeWidth="2.5"
             />
           )}
           {puntos.map((p, i) => (
-            <circle key={i} cx={escalaX(p.x)} cy={escalaY(p.y)} r="4.5" fill="#006633" fillOpacity="0.85" stroke="#ffffff" strokeWidth="1.5" />
+            <circle className="fill-uabc-verde stroke-superficie" key={i} cx={escalaX(p.x)} cy={escalaY(p.y)} r="4.5" fillOpacity="0.85" strokeWidth="1.5" />
           ))}
         </g>
         <text x={(MARGEN.izquierda + ANCHO - MARGEN.derecha) / 2} y={ALTO - 8} textAnchor="middle" className="fill-tinta text-[11px] font-medium">

@@ -1,5 +1,5 @@
 /**
- * Panel académico: selector de unidades, indicadores del sistema, accesos rápidos
+ * Página de inicio: avisos del docente, selector de unidades, accesos rápidos
  * e historial de la sesión.
  */
 import { useEffect, useState } from 'react';
@@ -7,45 +7,49 @@ import { Link } from 'react-router-dom';
 import { Tarjeta } from '../../components/Cards/Tarjeta';
 import { TarjetaHistorial } from '../../components/Cards/TarjetaHistorial';
 import { TarjetaUnidad } from '../../components/Cards/TarjetaUnidad';
-import { Icono } from '../../components/Iconos/Icono';
+import { Icono, type NombreIcono } from '../../components/Iconos/Icono';
 import { EncabezadoPagina } from '../../components/Layout/EncabezadoPagina';
+import type { Aviso } from '../../data/contenidoDocente';
 import { FORMULARIO } from '../../data/formulario';
 import { GLOSARIO_LOCAL } from '../../data/glosario';
 import { HORAS_TOTALES, UNIDADES } from '../../data/temario';
 import { useHistorialSesion } from '../../hooks/useHistorialSesion';
-import { TABLAS_CRITICAS } from '../../utils/math/consultaTablas';
 import { CALCULADORAS, calculadorasDeUnidad } from '../Calculadoras/definiciones';
 
 const ACCESOS_RAPIDOS = ['media-muestra-grande', 'media-muestra-pequena', 'regresion-simple', 'regresion-multiple', 'tabla-contingencia', 'anova-un-factor'];
 
-const HOJA_DE_RUTA = [
-  { titulo: 'Panel docente', detalle: 'Banco de ejercicios propio y revisión del historial del grupo.' },
-  { titulo: 'Panel del alumno', detalle: 'Historial personal y progreso por unidad.' },
-  { titulo: 'Modo oscuro', detalle: 'Mismos tokens de diseño con paleta invertida.' },
-  { titulo: 'Shapiro-Wilk y Dunnett', detalle: 'Técnicas de la Unidad IV pendientes de implementación.' },
+const MATERIAL: { ruta: string; titulo: string; detalle: string; icono: NombreIcono }[] = [
+  { ruta: '/ejemplos', titulo: 'Ejemplos resueltos', detalle: 'Ejemplos de clase listos para abrir en la calculadora.', icono: 'pizarra' },
+  { ruta: '/bibliografia', titulo: 'Bibliografía', detalle: 'Libros de la materia en la biblioteca digital.', icono: 'biblioteca' },
+  { ruta: '/glosario?vista=simbologia', titulo: 'Simbología', detalle: 'Qué significa cada símbolo y cómo se lee.', icono: 'formula' },
 ];
 
-function Indicador({ valor, etiqueta, detalle }: { valor: string; etiqueta: string; detalle: string }) {
+const formatoFecha = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long' });
+
+function Indicador({ valor, etiqueta }: { valor: string; etiqueta: string }) {
   return (
-    <div className="bg-white px-5 py-4">
+    <div className="bg-superficie px-5 py-4">
       <p className="font-mono text-[1.9rem] font-semibold leading-none tracking-tight text-uabc-verde cifra">{valor}</p>
-      <p className="mt-2 text-sm font-medium text-tinta">{etiqueta}</p>
-      <p className="text-xs text-tinta-secundaria">{detalle}</p>
+      <p className="mt-2 text-sm text-tinta-secundaria">{etiqueta}</p>
     </div>
   );
 }
 
 export default function Dashboard() {
   const historial = useHistorialSesion();
-  const [firebaseConfigurado, setFirebaseConfigurado] = useState<boolean | null>(null);
+  const [avisos, setAvisos] = useState<Aviso[]>([]);
   const accesos = ACCESOS_RAPIDOS.map((id) => CALCULADORAS.find((c) => c.id === id)).filter((c) => c !== undefined);
 
-  // El SDK de Firebase se carga después del primer render para no demorar el panel.
+  // Los avisos se consultan después del primer render para no demorar la página.
   useEffect(() => {
     let vigente = true;
-    import('../../services/firebaseConfig')
-      .then((modulo) => vigente && setFirebaseConfigurado(modulo.firebaseConfigurado))
-      .catch(() => vigente && setFirebaseConfigurado(false));
+    import('../../services/firestoreService')
+      .then(async (servicio) => {
+        if (!vigente) return;
+        const lista = await servicio.obtenerAvisos();
+        if (vigente) setAvisos(lista);
+      })
+      .catch(() => undefined);
     return () => {
       vigente = false;
     };
@@ -54,19 +58,14 @@ export default function Dashboard() {
   return (
     <>
       <EncabezadoPagina
-        etiqueta="Panel académico"
-        titulo="Sistema de Apoyo Digital para Estadística Avanzada"
-        descripcion={
-          <p>
-            Desarrollar modelos de fenómenos de interés para la ingeniería de software a partir de un análisis muestral y de la
-            aplicación de técnicas de la estadística inferencial, para facilitar la toma de decisiones en el diseño de aplicaciones.
-          </p>
-        }
+        etiqueta="Material de apoyo"
+        titulo="Estadística Avanzada"
+        descripcion={<p>Glosario, fórmulas, calculadoras, ejemplos y bibliografía de la materia en un solo lugar.</p>}
         acciones={
           <>
             <Link to="/calculadoras" className="boton-primario">
               <Icono nombre="calculadora" className="h-4 w-4" />
-              Abrir calculadoras
+              Calculadoras
             </Link>
             <Link to="/glosario" className="boton-secundario">
               <Icono nombre="libro" className="h-4 w-4" />
@@ -76,26 +75,40 @@ export default function Dashboard() {
         }
       />
 
+      {avisos.length > 0 && (
+        <section aria-label="Avisos del docente" className="mb-8 space-y-3">
+          {avisos.map((aviso) => (
+            <article
+              key={aviso.id}
+              className="flex gap-4 rounded-tarjeta border-l-[5px] border-uabc-dorado bg-superficie px-5 py-4 shadow-tarjeta"
+            >
+              <Icono nombre="megafono" className="mt-0.5 h-5 w-5 shrink-0 text-uabc-dorado-hover" />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-baseline gap-x-3">
+                  <h2 className="text-[15px] font-semibold text-uabc-verde-noche">{aviso.titulo}</h2>
+                  {aviso.fecha && <span className="text-xs text-tinta-secundaria">{formatoFecha.format(aviso.fecha)}</span>}
+                </div>
+                <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-tinta">{aviso.contenido}</p>
+              </div>
+            </article>
+          ))}
+        </section>
+      )}
+
       <section
-        aria-label="Indicadores del sistema"
+        aria-label="Contenido del sistema"
         className="grid grid-cols-2 gap-px overflow-hidden rounded-tarjeta bg-fondo shadow-tarjeta ring-1 ring-black/[0.035] lg:grid-cols-4"
       >
-        <Indicador valor={String(UNIDADES.length)} etiqueta="Unidades de aprendizaje" detalle="PUA plan 2021-2" />
-        <Indicador valor={`${HORAS_TOTALES} h`} etiqueta="Contenido del temario" detalle="8 · 6 · 8 · 10 horas por unidad" />
-        <Indicador valor={String(CALCULADORAS.length)} etiqueta="Calculadoras interactivas" detalle="Ejecución local en el navegador" />
-        <Indicador valor={String(GLOSARIO_LOCAL.length)} etiqueta="Términos del glosario" detalle="Organizados por unidad y tema" />
+        <Indicador valor={String(UNIDADES.length)} etiqueta="Unidades" />
+        <Indicador valor={`${HORAS_TOTALES} h`} etiqueta="Horas de contenido" />
+        <Indicador valor={String(CALCULADORAS.length)} etiqueta="Calculadoras" />
+        <Indicador valor={String(GLOSARIO_LOCAL.length)} etiqueta="Términos del glosario" />
       </section>
 
       <section className="mt-10" aria-labelledby="titulo-unidades">
-        <div className="mb-4 flex items-end justify-between gap-4">
-          <div>
-            <p className="etiqueta-seccion">Selector de unidad</p>
-            <h2 id="titulo-unidades" className="mt-1 text-xl font-semibold text-uabc-verde-noche">
-              Unidades del temario
-            </h2>
-          </div>
-          <p className="hidden text-sm text-tinta-secundaria md:block">Cada unidad integra glosario, fórmulas y calculadoras.</p>
-        </div>
+        <h2 id="titulo-unidades" className="mb-4 text-xl font-semibold text-uabc-verde-noche">
+          Unidades
+        </h2>
         <div className="grid gap-5 lg:grid-cols-2">
           {UNIDADES.map((unidad) => (
             <TarjetaUnidad
@@ -111,8 +124,26 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <div className="mt-10 grid gap-5 lg:grid-cols-3">
-        <Tarjeta etiqueta="Acceso rápido" titulo="Calculadoras de uso frecuente" icono="calculadora" className="lg:col-span-2" cuerpoClassName="p-0">
+      <section className="mt-10 grid gap-4 md:grid-cols-3" aria-label="Material de la materia">
+        {MATERIAL.map((material) => (
+          <Link
+            key={material.ruta}
+            to={material.ruta}
+            className="group flex items-start gap-4 rounded-tarjeta bg-superficie p-5 shadow-tarjeta ring-1 ring-black/[0.035] transition-all hover:-translate-y-0.5 hover:ring-uabc-verde/30"
+          >
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-marca text-uabc-dorado">
+              <Icono nombre={material.icono} className="h-5 w-5" />
+            </span>
+            <span>
+              <span className="block text-[15px] font-semibold text-uabc-verde-noche group-hover:text-uabc-verde">{material.titulo}</span>
+              <span className="mt-0.5 block text-sm text-tinta-secundaria">{material.detalle}</span>
+            </span>
+          </Link>
+        ))}
+      </section>
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-3">
+        <Tarjeta etiqueta="Acceso rápido" titulo="Calculadoras más usadas" icono="calculadora" className="lg:col-span-2" cuerpoClassName="p-0">
           <ul className="grid divide-y divide-fondo sm:grid-cols-2 sm:divide-y-0">
             {accesos.map((calculadora) => (
               <li key={calculadora.id} className="sm:border-b sm:border-fondo sm:odd:border-r">
@@ -124,7 +155,10 @@ export default function Dashboard() {
                   <span className="min-w-0 flex-1 truncate text-sm font-medium text-tinta group-hover:text-uabc-verde">
                     {calculadora.titulo}
                   </span>
-                  <Icono nombre="flechaDerecha" className="h-4 w-4 shrink-0 text-tinta-secundaria transition-transform group-hover:translate-x-0.5 group-hover:text-uabc-verde" />
+                  <Icono
+                    nombre="flechaDerecha"
+                    className="h-4 w-4 shrink-0 text-tinta-secundaria transition-transform group-hover:translate-x-0.5 group-hover:text-uabc-verde"
+                  />
                 </Link>
               </li>
             ))}
@@ -133,55 +167,6 @@ export default function Dashboard() {
         <TarjetaHistorial entradas={historial} maximo={5} />
       </div>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-3">
-        <Tarjeta etiqueta="Arquitectura" titulo="Estado del sistema" icono="procesador">
-          <dl className="space-y-3.5 text-sm">
-            <div className="flex items-start justify-between gap-3">
-              <dt className="text-tinta-secundaria">Motor matemático</dt>
-              <dd className="text-right font-medium text-tinta">Local · TypeScript y math.js</dd>
-            </div>
-            <div className="flex items-start justify-between gap-3">
-              <dt className="text-tinta-secundaria">Base de datos</dt>
-              <dd className="flex items-center gap-2 text-right font-medium text-tinta">
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    firebaseConfigurado === null ? 'bg-borde' : firebaseConfigurado ? 'bg-estado-exito' : 'bg-uabc-dorado'
-                  }`}
-                />
-                {firebaseConfigurado === null ? 'Verificando…' : firebaseConfigurado ? 'Firestore configurado' : 'Catálogo local'}
-              </dd>
-            </div>
-            <div className="flex items-start justify-between gap-3">
-              <dt className="text-tinta-secundaria">Tablas críticas</dt>
-              <dd className="text-right font-mono text-xs text-tinta">
-                v{TABLAS_CRITICAS.metadatos.version} · {TABLAS_CRITICAS.metadatos.generado}
-              </dd>
-            </div>
-          </dl>
-        </Tarjeta>
-        <section className="relative rounded-tarjeta border border-dashed border-uabc-dorado-hover bg-uabc-dorado-tenue px-6 py-5 lg:col-span-2">
-          <div className="flex items-center gap-3">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-white text-[#9a6a0f] ring-1 ring-uabc-dorado/40">
-              <Icono nombre="bandera" className="h-4 w-4" />
-            </span>
-            <div>
-              <p className="etiqueta-seccion">Hoja de ruta</p>
-              <h2 className="text-[15px] font-semibold text-uabc-verde-noche">Incorporaciones a definir con el profesor</h2>
-            </div>
-          </div>
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-            {HOJA_DE_RUTA.map((elemento) => (
-              <li key={elemento.titulo} className="flex gap-2.5">
-                <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-uabc-dorado-hover" />
-                <span className="text-sm">
-                  <span className="font-medium text-tinta">{elemento.titulo}.</span>{' '}
-                  <span className="text-tinta-secundaria">{elemento.detalle}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
     </>
   );
 }

@@ -32,9 +32,37 @@ describe('Registro de calculadoras', () => {
         });
         expect(() => resultado.interpretacion?.(f)).not.toThrow();
         expect(() => resultado.decision?.texto(f)).not.toThrow();
+        // Procedimiento paso a paso: presente, con varios pasos y sin valores indefinidos.
+        const pasos = resultado.pasos?.(f) ?? [];
+        expect(pasos.length, `${calculadora.id}: pasos`).toBeGreaterThanOrEqual(3);
+        const texto = pasos.map((p) => [p.titulo, ...(p.expresiones ?? []), p.texto ?? ''].join(' ')).join(' ');
+        expect(texto, `${calculadora.id}: procedimiento`).not.toMatch(/NaN|undefined|no definido/);
       });
     }
   }
+
+  it('la prueba de normalidad permite elegir Shapiro-Wilk, Anderson-Darling o Kolmogorov-Smirnov', () => {
+    const normalidad = CALCULADORAS.find((c) => c.id === 'normalidad')!;
+    for (const [prueba, simbolo] of [
+      ['shapiro', 'W'],
+      ['anderson', 'A^{2}*'],
+      ['kolmogorov', 'D'],
+    ]) {
+      const resultado = normalidad.calcular({ ...normalidad.ejemplo.valores, prueba });
+      expect(resultado.principal).toMatchObject({ tipo: 'numero', simbolo });
+      expect(resultado.pasos?.(f).length).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it('el ANOVA de un factor compara contra un control con Dunnett', () => {
+    const anova = CALCULADORAS.find((c) => c.id === 'anova-un-factor')!;
+    const resultado = anova.calcular({ ...anova.ejemplo.valores, posthoc: 'dunnett', control: '1' });
+    const tabla = resultado.tablas?.find((t) => t.titulo.includes('Dunnett'));
+    expect(tabla?.filas).toHaveLength(3);
+    // Montgomery (2017), ej. 3.9: todas las potencias difieren de 160 W.
+    expect(tabla?.filas.every((fila) => fila[6] === 'Difieren')).toBe(true);
+    expect(() => anova.calcular({ ...anova.ejemplo.valores, posthoc: 'dunnett', control: '9' })).toThrow(ErrorCampo);
+  });
 
   it('los valores vacíos generan un error asociado a un campo', () => {
     for (const calculadora of CALCULADORAS) {

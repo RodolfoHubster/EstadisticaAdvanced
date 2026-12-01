@@ -31,28 +31,28 @@ export function GraficaIntervalo({ inferior, superior, estimador, parametro, ref
   return (
     <figure>
       <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} className="h-auto w-full" role="img" aria-label="Intervalo de confianza">
-        <line x1={MARGEN} x2={ANCHO - MARGEN} y1={ejeY} y2={ejeY} stroke="#cccccc" />
+        <line className="stroke-borde" x1={MARGEN} x2={ANCHO - MARGEN} y1={ejeY} y2={ejeY} />
         {marcas.map((marca) => (
           <g key={marca}>
-            <line x1={x(marca)} x2={x(marca)} y1={ejeY} y2={ejeY + 4} stroke="#cccccc" />
+            <line className="stroke-borde" x1={x(marca)} x2={x(marca)} y1={ejeY} y2={ejeY + 4} />
             <text x={x(marca)} y={ejeY + 17} textAnchor="middle" className="fill-tinta-secundaria font-mono text-[10px]">
               {etiquetaMarca(marca)}
             </text>
           </g>
         ))}
-        <rect x={x(inferior)} y={ejeY - 1} width={Math.max(1, x(superior) - x(inferior))} height="2" fill="#006633" opacity="0.35" />
+        <rect className="fill-uabc-verde" x={x(inferior)} y={ejeY - 1} width={Math.max(1, x(superior) - x(inferior))} height="2" opacity="0.35" />
         {referencia && (
           <g>
-            <line x1={x(referencia.valor)} x2={x(referencia.valor)} y1={22} y2={ejeY} stroke="#003366" strokeDasharray="3 3" />
+            <line className="stroke-uabc-azul" x1={x(referencia.valor)} x2={x(referencia.valor)} y1={22} y2={ejeY} strokeDasharray="3 3" />
             <text x={x(referencia.valor)} y={16} textAnchor="middle" className="fill-uabc-azul font-mono text-[10.5px] font-semibold">
               {referencia.etiqueta}
             </text>
           </g>
         )}
-        <line x1={x(inferior)} x2={x(superior)} y1={barraY} y2={barraY} stroke="#006633" strokeWidth="8" strokeLinecap="round" />
-        <line x1={x(inferior)} x2={x(inferior)} y1={barraY - 12} y2={barraY + 12} stroke="#f9b233" strokeWidth="3" strokeLinecap="round" />
-        <line x1={x(superior)} x2={x(superior)} y1={barraY - 12} y2={barraY + 12} stroke="#f9b233" strokeWidth="3" strokeLinecap="round" />
-        <circle cx={x(estimador)} cy={barraY} r="6.5" fill="#ffffff" stroke="#006633" strokeWidth="2.5" />
+        <line className="stroke-uabc-verde" x1={x(inferior)} x2={x(superior)} y1={barraY} y2={barraY} strokeWidth="8" strokeLinecap="round" />
+        <line className="stroke-uabc-dorado" x1={x(inferior)} x2={x(inferior)} y1={barraY - 12} y2={barraY + 12} strokeWidth="3" strokeLinecap="round" />
+        <line className="stroke-uabc-dorado" x1={x(superior)} x2={x(superior)} y1={barraY - 12} y2={barraY + 12} strokeWidth="3" strokeLinecap="round" />
+        <circle className="fill-superficie stroke-uabc-verde" cx={x(estimador)} cy={barraY} r="6.5" strokeWidth="2.5" />
         <text x={x(inferior)} y={barraY - 18} textAnchor="middle" className="fill-uabc-verde font-mono text-[11px] font-semibold">
           {etiquetaMarca(inferior)}
         </text>
@@ -66,7 +66,7 @@ export function GraficaIntervalo({ inferior, superior, estimador, parametro, ref
           Intervalo para <Formula expresion={parametro} className="text-uabc-verde" />
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full border-2 border-uabc-verde bg-white" />
+          <span className="h-2.5 w-2.5 rounded-full border-2 border-uabc-verde bg-superficie" />
           Estimador puntual
         </span>
         {referencia && (

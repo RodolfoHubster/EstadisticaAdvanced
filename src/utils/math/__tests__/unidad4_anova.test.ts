@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { cuantilNormal } from '../distribuciones';
-import { ErrorPendiente } from '../tipos';
+import { cuantilDunnett, cuantilNormal } from '../distribuciones';
 import {
   analizarTablaContingencia,
   anovaBloques,
   anovaFactorial,
   anovaUnFactor,
+  comparacionesDunnett,
   comparacionesLSD,
   comparacionesTukey,
   pruebaAndersonDarling,
@@ -78,8 +78,23 @@ describe('4.2 Pruebas de bondad de ajuste', () => {
     expect(prueba.HCorregido).toBeCloseTo(7.2, 10);
   });
 
-  it('Shapiro-Wilk está señalada como pendiente', () => {
-    expect(() => pruebaShapiroWilk([1, 2, 3], 0.05)).toThrow(ErrorPendiente);
+  // Valores de referencia obtenidos con scipy.stats.shapiro (algoritmo AS R94 de Royston).
+  it.each([
+    [[148, 154, 158, 160, 161, 162, 166, 170, 182, 195, 236], 0.788815, 0.0067038],
+    [[2.1, 3.4, 1.9, 5.6, 4.4, 3.8, 2.9], 0.962303, 0.838235],
+    [[1, 2, 4], 0.964286, 0.636887],
+    [[10.2, 9.8, 10.5, 10.1, 9.9], 0.963578, 0.832653],
+    [Array.from({ length: 30 }, (_, i) => Math.exp(i / 10)), 0.868203, 0.0015282],
+  ])('Shapiro-Wilk coincide con SciPy (caso %#)', (datos, W, p) => {
+    const resultado = pruebaShapiroWilk(datos, 0.05);
+    expect(resultado.W).toBeCloseTo(W, 5);
+    expect(resultado.valorP).toBeCloseTo(p, 5);
+    expect(resultado.rechazarH0).toBe(p < 0.05);
+  });
+
+  it('Shapiro-Wilk exige al menos tres observaciones con variabilidad', () => {
+    expect(() => pruebaShapiroWilk([1, 2], 0.05)).toThrow();
+    expect(() => pruebaShapiroWilk([4, 4, 4, 4], 0.05)).toThrow();
   });
 });
 
@@ -108,6 +123,34 @@ describe('4.3 Análisis de varianza', () => {
     expect(tukey.valorCritico).toBeCloseTo(4.339, 3);
     expect(tukey.comparaciones.every((c) => c.significativa)).toBe(true);
     expect(tukey.comparaciones.every((c) => c.umbral > lsd.comparaciones[0].umbral)).toBe(true);
+  });
+
+  // Tablas de Dunnett (Montgomery, tabla VIII; Walpole, tabla A.14) y SciPy (t multivariada).
+  it.each([
+    [[5, 5], 5, 10, true, 2.57],
+    [[5, 5], 5, Infinity, true, 2.21],
+    [[6, 6, 6], 6, 20, true, 2.54],
+    [[4, 4, 4, 4, 4], 4, 12, true, 2.90],
+    [[5, 5], 5, 10, false, 2.15],
+  ])('valor crítico de Dunnett %#', (tamanos, control, gl, bilateral, esperado) => {
+    expect(cuantilDunnett(0.95, tamanos, control, gl, bilateral)).toBeCloseTo(esperado, 2);
+  });
+
+  it('Dunnett con un solo tratamiento coincide con la t de Student', () => {
+    expect(cuantilDunnett(0.95, [5], 5, 10)).toBeCloseTo(2.2281, 3);
+  });
+
+  it('comparaciones de Dunnett contra el control (valores p de scipy.stats.dunnett)', () => {
+    const anova = { medias: [10, 12.5, 9.1, 14], tamanos: [5, 5, 5, 5], cuadradoMedioError: 4, glError: 16 };
+    const resultado = comparacionesDunnett(anova, 0, 0.05);
+    expect(resultado.comparaciones.map((c) => c.i)).toEqual([1, 2, 3]);
+    expect(resultado.comparaciones.map((c) => c.valorP)).toEqual([
+      expect.closeTo(0.15624, 3),
+      expect.closeTo(0.81888, 3),
+      expect.closeTo(0.01592, 3),
+    ]);
+    expect(resultado.comparaciones.map((c) => c.significativa)).toEqual([false, false, true]);
+    expect(() => comparacionesDunnett(anova, 4, 0.05)).toThrow();
   });
 
   it('diseño de bloques: la suma de cuadrados se descompone por completo', () => {

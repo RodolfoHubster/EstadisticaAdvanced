@@ -10,12 +10,13 @@ import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: 'TU_API_KEY',
-  authDomain: 'TU_PROYECTO.firebaseapp.com',
-  projectId: 'TU_PROJECT_ID',
-  storageBucket: 'TU_PROYECTO.appspot.com',
-  messagingSenderId: 'TU_MESSAGING_SENDER_ID',
-  appId: 'TU_APP_ID',
+  apiKey: 'AIzaSyBv8CpaZpIcmnqGN6Epx9V2LEpHGPeEHQU',
+  authDomain: 'estadisticaavanzada-8e172.firebaseapp.com',
+  projectId: 'estadisticaavanzada-8e172',
+  storageBucket: 'estadisticaavanzada-8e172.firebasestorage.app',
+  messagingSenderId: '806593617022',
+  appId: '1:806593617022:web:de1a7ec0a3f35cacdbcc2f',
+  measurementId: 'G-KJY3J8YNFE',
 };
 
 /** Indica si el objeto de configuración ya contiene credenciales reales. */
