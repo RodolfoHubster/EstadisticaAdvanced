@@ -31,9 +31,10 @@ function ConfiguracionPendiente() {
     <div className="mx-auto max-w-2xl">
       <Tarjeta etiqueta="Área docente" titulo="Firebase aún no está configurado" icono="candado">
         <p className="text-sm leading-relaxed text-tinta-secundaria">
-          El inicio de sesión requiere conectar el sistema con un proyecto de Firebase. Capture las credenciales del proyecto en{' '}
-          <span className="font-mono text-tinta">src/services/firebaseConfig.ts</span> y habilite el proveedor Google en Firebase
-          Authentication.
+          El inicio de sesión requiere conectar el sistema con un proyecto de Firebase. Copie{' '}
+          <span className="font-mono text-tinta">.env.example</span> como{' '}
+          <span className="font-mono text-tinta">.env.local</span>, capture los valores del proyecto, vuelva a compilar y
+          habilite el proveedor Google en Firebase Authentication.
         </p>
       </Tarjeta>
     </div>

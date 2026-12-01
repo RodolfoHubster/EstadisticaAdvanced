@@ -242,7 +242,7 @@ export interface DocumentoCrudo {
 }
 
 function requerirBaseDatos() {
-  if (!db) throw new Error('Firebase no está configurado. Revise src/services/firebaseConfig.ts.');
+  if (!db) throw new Error('Firebase no está configurado. Revise las variables VITE_FIREBASE_* de .env.local.');
   return db;
 }
 

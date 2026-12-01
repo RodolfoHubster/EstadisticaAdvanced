@@ -1,28 +1,40 @@
 /**
  * Inicialización del SDK modular de Firebase (v9 o superior).
  *
- * Sustituya cada valor del objeto `firebaseConfig` por las credenciales del proyecto
- * (Consola de Firebase > Configuración del proyecto > Tus apps > SDK de Firebase).
- * Mientras los valores conserven el prefijo "TU_", la aplicación funciona con el
- * catálogo local y no intenta conectarse a Firestore.
+ * Los valores se leen de las variables de entorno `VITE_FIREBASE_*` definidas en el
+ * archivo `.env.local` de la raíz del proyecto (excluido del repositorio). La plantilla
+ * `.env.example` enumera las variables requeridas; los valores se obtienen en
+ * Consola de Firebase > Configuración del proyecto > Tus apps > SDK de Firebase.
+ *
+ * Vite incorpora estos valores al código compilado: la clave web de Firebase identifica
+ * al proyecto y no es una credencial privada. La protección de los datos depende de las
+ * reglas de Firestore, de los dominios autorizados y de las restricciones de la clave.
+ *
+ * Mientras falten las variables obligatorias, la aplicación funciona con el catálogo
+ * local y no intenta conectarse a Firestore.
  */
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 
+const entorno = import.meta.env;
+
 const firebaseConfig = {
-  apiKey: 'AIzaSyBv8CpaZpIcmnqGN6Epx9V2LEpHGPeEHQU',
-  authDomain: 'estadisticaavanzada-8e172.firebaseapp.com',
-  projectId: 'estadisticaavanzada-8e172',
-  storageBucket: 'estadisticaavanzada-8e172.firebasestorage.app',
-  messagingSenderId: '806593617022',
-  appId: '1:806593617022:web:de1a7ec0a3f35cacdbcc2f',
-  measurementId: 'G-KJY3J8YNFE',
+  apiKey: entorno.VITE_FIREBASE_API_KEY,
+  authDomain: entorno.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: entorno.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: entorno.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: entorno.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: entorno.VITE_FIREBASE_APP_ID,
+  measurementId: entorno.VITE_FIREBASE_MEASUREMENT_ID,
 };
 
-/** Indica si el objeto de configuración ya contiene credenciales reales. */
-export const firebaseConfigurado = Object.values(firebaseConfig).every(
-  (valor) => valor.trim() !== '' && !valor.startsWith('TU_'),
-);
+/** Indica si el entorno contiene los valores indispensables para conectarse al proyecto. */
+export const firebaseConfigurado = [
+  firebaseConfig.apiKey,
+  firebaseConfig.authDomain,
+  firebaseConfig.projectId,
+  firebaseConfig.appId,
+].every((valor) => typeof valor === 'string' && valor.trim() !== '');
 
 export const app: FirebaseApp | null = firebaseConfigurado ? initializeApp(firebaseConfig) : null;
 

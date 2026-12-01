@@ -29,18 +29,19 @@ El cálculo estadístico se ejecuta en el navegador. Firebase aloja el sitio (Ho
 ## Puesta en marcha en Firebase
 
 1. En la consola de Firebase, cree un proyecto y registre una aplicación web.
-2. Copie el objeto de configuración en `src/services/firebaseConfig.ts` y el identificador del proyecto en `.firebaserc`.
-3. Habilite **Firestore Database** (modo producción) y, en **Authentication > Método de acceso**, el proveedor **Google**.
-4. En Authentication > Configuración > Dominios autorizados, confirme que aparezcan `<proyecto>.web.app` y `<proyecto>.firebaseapp.com`.
-5. En Firestore, cree la colección `administradores` con un documento por docente cuyo identificador sea su correo institucional en minúsculas (por ejemplo, `nombre.apellido@uabc.edu.mx`).
-6. En una terminal del proyecto, inicie sesión en Firebase y publique:
+2. Copie `.env.example` como `.env.local` y capture en él los valores del objeto de configuración de la aplicación web; escriba el identificador del proyecto en `.firebaserc`. El archivo `.env.local` no se sube al repositorio: debe existir en el equipo desde el que se compila y publica.
+3. En Google Cloud Console > APIs y servicios > Credenciales, restrinja la clave de navegador creada por Firebase a los sitios `https://<proyecto>.web.app/*`, `https://<proyecto>.firebaseapp.com/*` y `http://localhost:5173/*`. La clave web de Firebase queda visible en el código publicado por diseño; las restricciones y las reglas de Firestore son las que protegen el proyecto.
+4. Habilite **Firestore Database** (modo producción) y, en **Authentication > Método de acceso**, el proveedor **Google**.
+5. En Authentication > Configuración > Dominios autorizados, confirme que aparezcan `<proyecto>.web.app` y `<proyecto>.firebaseapp.com`.
+6. En Firestore, cree la colección `administradores` con un documento por docente cuyo identificador sea su correo institucional en minúsculas (por ejemplo, `nombre.apellido@uabc.edu.mx`).
+7. En una terminal del proyecto, inicie sesión en Firebase y publique:
 
    ```bash
    npx firebase-tools login
    npm run desplegar
    ```
 
-7. Entre a `https://<proyecto>.web.app/#/admin`, pulse **Continuar con Google UABC** y, en **Herramientas**, publique el catálogo base para poder editar glosario, simbología, formulario y bibliografía.
+8. Entre a `https://<proyecto>.web.app/#/admin`, pulse **Continuar con Google UABC** y, en **Herramientas**, publique el catálogo base para poder editar glosario, simbología, formulario y bibliografía.
 
 ## Colecciones de Firestore
 
